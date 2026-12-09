@@ -1,11 +1,14 @@
-const CACHE_NAME = 'syntaxis-offline-v1';
-const OFFLINE_URL = '/offline.html';
+const CACHE_NAME = 'syntaxis-offline-v2';
+
+function getOfflineUrl() {
+  return new URL('offline.html', self.registration.scope).href;
+}
 
 self.addEventListener('install', (event) => {
   event.waitUntil(
     caches
       .open(CACHE_NAME)
-      .then((cache) => cache.add(new Request(OFFLINE_URL, { cache: 'reload' })))
+      .then((cache) => cache.add(new Request(getOfflineUrl(), { cache: 'reload' })))
       .then(() => self.skipWaiting())
   );
 });
@@ -35,20 +38,21 @@ self.addEventListener('fetch', (event) => {
 
   const url = new URL(request.url);
 
-  // Leave cross-origin requests, /api/* routes, and /sw.js completely untouched
+  // Leave cross-origin requests, /api/* routes, health.json, and sw.js completely untouched
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
-    url.pathname === '/sw.js'
+    url.pathname.endsWith('/health.json') ||
+    url.pathname.endsWith('/sw.js')
   ) {
     return;
   }
 
-  // Navigation requests: strictly network-only with /offline.html fallback
+  // Navigation requests: strictly network-only with offline.html fallback
   if (request.mode === 'navigate') {
     event.respondWith(
       fetch(request).catch(async () => {
-        const cachedOffline = await caches.match(OFFLINE_URL);
+        const cachedOffline = await caches.match(getOfflineUrl());
         if (cachedOffline) {
           return cachedOffline;
         }

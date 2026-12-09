@@ -15,6 +15,11 @@ import {
   LexiconSummaryResponse,
   LexiconDefinitionResponse,
 } from '../types';
+import {
+  getStaticLexiconSummary,
+  getStaticLexiconWords,
+  getStaticLexiconDefinition,
+} from '../utils/staticLexicon';
 
 interface LexiconSectionProps {
   clearSignal?: number;
@@ -58,6 +63,7 @@ export const LexiconSection: React.FC<LexiconSectionProps> = ({ clearSignal = 0 
   const listAbortRef = useRef<AbortController | null>(null);
   const defAbortRef = useRef<AbortController | null>(null);
   const listContainerRef = useRef<HTMLDivElement | null>(null);
+  const useStaticFallbackRef = useRef<boolean>(false);
 
   // Debounce prefix input to avoid hammering the proxy while typing
   useEffect(() => {
@@ -99,23 +105,37 @@ export const LexiconSection: React.FC<LexiconSectionProps> = ({ clearSignal = 0 
       setWordsError(null);
 
       try {
-        const params = new URLSearchParams({
-          category: targetCategory,
-          limit: '50',
-        });
-        if (targetPrefix) params.set('prefix', targetPrefix);
-        if (cursor) params.set('cursor', cursor);
+        let typed: LexiconWordListResponse;
 
-        const res = await fetch(`/api/lexicon/words?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        const data = await res.json();
+        if (useStaticFallbackRef.current) {
+          typed = await getStaticLexiconWords(targetCategory, targetPrefix, cursor, 50);
+        } else {
+          const params = new URLSearchParams({
+            category: targetCategory,
+            limit: '50',
+          });
+          if (targetPrefix) params.set('prefix', targetPrefix);
+          if (cursor) params.set('cursor', cursor);
 
-        if (!res.ok) {
-          throw new Error(data?.error || 'Could not load words from the Lexicon.');
+          const res = await fetch(`/api/lexicon/words?${params.toString()}`, {
+            signal: controller.signal,
+          });
+          const contentType = res.headers.get('content-type') || '';
+
+          if (res.status === 404 || !contentType.includes('application/json')) {
+            useStaticFallbackRef.current = true;
+            typed = await getStaticLexiconWords(targetCategory, targetPrefix, cursor, 50);
+          } else {
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(data?.error || 'Could not load words from the Lexicon.');
+            }
+            typed = data as LexiconWordListResponse;
+          }
         }
 
-        const typed = data as LexiconWordListResponse;
+        if (controller.signal.aborted) return;
+
         setWords((prev) => {
           if (!append) return typed.words || [];
           const existing = new Set(prev);
@@ -151,9 +171,22 @@ export const LexiconSection: React.FC<LexiconSectionProps> = ({ clearSignal = 0 
   // Helper to fetch/refresh Lexicon summary totals
   const refreshSummary = useCallback(async (syncCategory?: LexiconCategory) => {
     try {
-      const res = await fetch('/api/lexicon/summary');
-      if (!res.ok) return;
-      const data: LexiconSummaryResponse = await res.json();
+      let data: LexiconSummaryResponse;
+
+      if (useStaticFallbackRef.current) {
+        data = await getStaticLexiconSummary();
+      } else {
+        const res = await fetch('/api/lexicon/summary');
+        const contentType = res.headers.get('content-type') || '';
+        if (res.status === 404 || !contentType.includes('application/json')) {
+          useStaticFallbackRef.current = true;
+          data = await getStaticLexiconSummary();
+        } else {
+          if (!res.ok) return;
+          data = await res.json();
+        }
+      }
+
       if (data) {
         setCategoryCounts(data.categoryCounts);
         setTotalLexiconWords(data.totalWords);
@@ -200,22 +233,41 @@ export const LexiconSection: React.FC<LexiconSectionProps> = ({ clearSignal = 0 
       setIsLoadingDef(true);
 
       try {
-        const params = new URLSearchParams({
-          word,
-          category,
-        });
-        const res = await fetch(`/api/lexicon/definition?${params.toString()}`, {
-          signal: controller.signal,
-        });
-        const data = await res.json();
+        let typed: LexiconDefinitionResponse | null = null;
 
-        if (!res.ok) {
-          throw new Error(
-            data?.error || `Could not load definition for "${word}".`
-          );
+        if (useStaticFallbackRef.current) {
+          typed = await getStaticLexiconDefinition(word, category);
+          if (!typed) {
+            throw new Error(`No built-in non-noun Lexicon definition was found for "${word}".`);
+          }
+        } else {
+          const params = new URLSearchParams({
+            word,
+            category,
+          });
+          const res = await fetch(`/api/lexicon/definition?${params.toString()}`, {
+            signal: controller.signal,
+          });
+          const contentType = res.headers.get('content-type') || '';
+
+          if (res.status === 404 && !contentType.includes('application/json')) {
+            useStaticFallbackRef.current = true;
+            typed = await getStaticLexiconDefinition(word, category);
+            if (!typed) {
+              throw new Error(`No built-in non-noun Lexicon definition was found for "${word}".`);
+            }
+          } else {
+            const data = await res.json();
+            if (!res.ok) {
+              throw new Error(
+                data?.error || `Could not load definition for "${word}".`
+              );
+            }
+            typed = data as LexiconDefinitionResponse;
+          }
         }
 
-        const typed = data as LexiconDefinitionResponse;
+        if (controller.signal.aborted) return;
         setDefinitionData(typed);
       } catch (err: any) {
         if (err?.name === 'AbortError') return;

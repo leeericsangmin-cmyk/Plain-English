@@ -24,7 +24,7 @@ function sleep(ms: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
-async function probeHealthOnce(): Promise<ProbeOutcome> {
+async function probeSingleEndpoint(url: string): Promise<ProbeOutcome> {
   if (typeof navigator !== 'undefined' && navigator.onLine === false) {
     return { kind: 'offline' };
   }
@@ -33,7 +33,7 @@ async function probeHealthOnce(): Promise<ProbeOutcome> {
   const timeoutId = window.setTimeout(() => controller.abort(), HEALTH_TIMEOUT_MS);
 
   try {
-    const response = await fetch('/api/health', {
+    const response = await fetch(url, {
       method: 'GET',
       cache: 'no-store',
       redirect: 'manual',
@@ -102,6 +102,28 @@ async function probeHealthOnce(): Promise<ProbeOutcome> {
   } finally {
     window.clearTimeout(timeoutId);
   }
+}
+
+let useStaticHealthFallback = false;
+
+async function probeHealthOnce(): Promise<ProbeOutcome> {
+  if (useStaticHealthFallback) {
+    return probeSingleEndpoint('./health.json');
+  }
+
+  const primary = await probeSingleEndpoint('/api/health');
+
+  // On static hosts (e.g., GitHub Pages) there is no /api server, so /api/health returns 404.
+  // Fall back to static ./health.json so both active state and decommission still work cleanly.
+  if (primary.kind === 'gone_or_missing') {
+    const staticCheck = await probeSingleEndpoint('./health.json');
+    if (staticCheck.kind === 'active' || staticCheck.kind === 'explicit_decommissioned') {
+      useStaticHealthFallback = true;
+    }
+    return staticCheck;
+  }
+
+  return primary;
 }
 
 export async function executeSelfDestruct(): Promise<void> {
@@ -214,8 +236,8 @@ export async function registerServiceWorker(): Promise<void> {
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
   try {
-    await navigator.serviceWorker.register('/sw.js', {
-      scope: '/',
+    await navigator.serviceWorker.register('./sw.js', {
+      scope: './',
       updateViaCache: 'none',
     });
     swRegistered = true;

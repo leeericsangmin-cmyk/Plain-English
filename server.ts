@@ -32,8 +32,8 @@ app.use('/api', (_req, res, next) => {
   next();
 });
 
-// Health check & Kill Switch endpoint
-app.get(['/api/health', '/api/health/'], (_req: Request, res: Response) => {
+// Health check & Kill Switch endpoint (also guards /health.json when running on Node/Express)
+app.get(['/api/health', '/api/health/', '/health.json'], (_req: Request, res: Response) => {
   res.setHeader('Cache-Control', 'no-store, no-cache, must-revalidate, proxy-revalidate');
   res.setHeader('Pragma', 'no-cache');
   res.setHeader('Expires', '0');
