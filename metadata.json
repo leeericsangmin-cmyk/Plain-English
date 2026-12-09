@@ -1,0 +1,8 @@
+{
+  "name": "Syntaxis - 100 Authors \u0026 English Grammatical Styles VER 3",
+  "description": "Educational language app exploring the top grammatical styles across 100 historical authors with an interactive syntactic craft studio.",
+  "requestFramePermissions": [],
+  "majorCapabilities": [
+    "MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"
+  ]
+}
