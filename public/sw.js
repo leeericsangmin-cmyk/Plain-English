@@ -11,6 +11,15 @@ function resolveScopedUrl(relativePath) {
   return new URL(relativePath, self.registration.scope).href;
 }
 
+function isHtmlResponse(response) {
+  const ct = (response.headers.get('content-type') || '').toLowerCase();
+  return ct.includes('text/html');
+}
+
+function expectsNonHtmlAsset(pathname) {
+  return /\.(?:js|mjs|css|json|png|svg|ico|woff2?)$/i.test(pathname);
+}
+
 async function cacheUrlsSafely(cacheName, relativePaths, batchSize = 6) {
   if (!Array.isArray(relativePaths) || relativePaths.length === 0) return;
   const cache = await caches.open(cacheName);
@@ -24,9 +33,12 @@ async function cacheUrlsSafely(cacheName, relativePaths, batchSize = 6) {
           const existing = await cache.match(url);
           if (existing) return;
           const response = await fetch(new Request(url, { cache: 'reload' }));
-          if (response && response.ok) {
-            await cache.put(url, response.clone());
+          if (!response || !response.ok) return;
+          const parsed = new URL(url);
+          if (expectsNonHtmlAsset(parsed.pathname) && isHtmlResponse(response)) {
+            return;
           }
+          await cache.put(url, response.clone());
         } catch {
           // Skip individual failures gracefully so install/activate never breaks
         }
@@ -69,11 +81,14 @@ self.addEventListener('activate', (event) => {
   );
 });
 
-async function fetchWithTimeout(request, timeoutMs = 3000) {
+async function fetchWithTimeout(request, timeoutMs = 3500, cacheMode) {
   const controller = new AbortController();
   const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
   try {
-    return await fetch(request, { signal: controller.signal });
+    return await fetch(request, {
+      signal: controller.signal,
+      ...(cacheMode ? { cache: cacheMode } : {}),
+    });
   } finally {
     clearTimeout(timeoutId);
   }
@@ -121,14 +136,14 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: Network-First (short timeout) with cached app shell fallback for instant offline launch
+  // Navigation requests: Network-First (revalidating HTTP cache) with cached app shell fallback for instant offline launch
   if (request.mode === 'navigate') {
     event.respondWith(
       (async () => {
         const appCache = await caches.open(APP_CACHE);
         try {
-          const networkResponse = await fetchWithTimeout(request, 3500);
-          if (networkResponse && networkResponse.ok) {
+          const networkResponse = await fetchWithTimeout(request, 3500, 'no-cache');
+          if (networkResponse && networkResponse.ok && isHtmlResponse(networkResponse)) {
             await appCache.put(resolveScopedUrl('./index.html'), networkResponse.clone());
             return networkResponse;
           }
@@ -166,7 +181,7 @@ self.addEventListener('fetch', (event) => {
         const cached = await cache.match(request);
         if (cached) return cached;
         const networkResponse = await fetch(request);
-        if (networkResponse && networkResponse.ok) {
+        if (networkResponse && networkResponse.ok && !isHtmlResponse(networkResponse)) {
           await cache.put(request, networkResponse.clone());
         }
         return networkResponse;
@@ -175,7 +190,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Same-origin static assets (JS bundles, CSS, icons, manifest): Cache-First with network fallback
+  // Same-origin static assets (JS bundles, CSS, icons, manifest): Cache-First with MIME safety check
   event.respondWith(
     caches.open(APP_CACHE).then(async (cache) => {
       const cached = await cache.match(request);
@@ -183,7 +198,11 @@ self.addEventListener('fetch', (event) => {
         return cached;
       }
       const networkResponse = await fetch(request);
-      if (networkResponse && networkResponse.ok) {
+      if (
+        networkResponse &&
+        networkResponse.ok &&
+        !(expectsNonHtmlAsset(url.pathname) && isHtmlResponse(networkResponse))
+      ) {
         await cache.put(request, networkResponse.clone());
       }
       return networkResponse;

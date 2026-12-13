@@ -28,6 +28,101 @@
   <body class="bg-[#F8F9FA] text-slate-900 antialiased selection:bg-blue-100 selection:text-blue-950">
     <div id="root"></div>
     <script type="module" src="/src/main.tsx"></script>
+    <script>
+      (function () {
+        var bootError = '';
+        window.addEventListener('error', function (ev) {
+          if (!window.__SYNTAXIS_MOUNTED__ && !bootError) {
+            bootError = (ev && ev.message) || 'A script failed to load.';
+          }
+        });
+        window.addEventListener('unhandledrejection', function (ev) {
+          if (!window.__SYNTAXIS_MOUNTED__ && !bootError) {
+            var reason = ev && ev.reason;
+            bootError = (reason && reason.message) || String(reason || 'Startup error.');
+          }
+        });
+
+        function clearCachesAndReload() {
+          var tasks = [];
+          if ('serviceWorker' in navigator) {
+            tasks.push(
+              navigator.serviceWorker.getRegistrations().then(function (regs) {
+                return Promise.all(regs.map(function (r) { return r.unregister(); }));
+              }).catch(function () {})
+            );
+          }
+          if ('caches' in window) {
+            tasks.push(
+              caches.keys().then(function (keys) {
+                return Promise.all(keys.map(function (k) { return caches.delete(k); }));
+              }).catch(function () {})
+            );
+          }
+          Promise.all(tasks).finally(function () {
+            window.location.reload();
+          });
+        }
+
+        window.setTimeout(function () {
+          if (window.__SYNTAXIS_MOUNTED__) return;
+          var root = document.getElementById('root');
+          if (!root || root.childNodes.length > 0) return;
+
+          var isUnbuiltSource = Boolean(document.querySelector('script[src="/src/main.tsx"]'));
+          var isGithubPages = /\.github\.io$/i.test(window.location.hostname);
+
+          // If this is a built site that failed due to a stale service worker cache, auto-heal once
+          if (!isUnbuiltSource) {
+            try {
+              if (!sessionStorage.getItem('syntaxis_sw_recovered')) {
+                sessionStorage.setItem('syntaxis_sw_recovered', '1');
+                clearCachesAndReload();
+                return;
+              }
+            } catch (e) {}
+          }
+
+          var card = document.createElement('div');
+          card.setAttribute(
+            'style',
+            'min-height:100vh;display:flex;align-items:center;justify-content:center;padding:24px;background:#F8F9FA;color:#0F172A;font-family:"Plus Jakarta Sans",-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif;'
+          );
+
+          var box = document.createElement('div');
+          box.setAttribute(
+            'style',
+            'max-width:460px;width:100%;background:#FFFFFF;border:1px solid #E2E8F0;border-radius:12px;padding:28px;text-align:center;'
+          );
+
+          var h1 = document.createElement('h1');
+          h1.setAttribute('style', 'margin:0 0 10px;font-size:20px;font-weight:600;color:#0F172A;');
+          h1.textContent = isUnbuiltSource && isGithubPages
+            ? 'GitHub Pages Source Needs One Setting'
+            : 'Unable to Start Syntaxis';
+
+          var p = document.createElement('p');
+          p.setAttribute('style', 'margin:0 0 18px;font-size:14px;line-height:1.6;color:#475569;');
+          p.textContent = isUnbuiltSource && isGithubPages
+            ? 'GitHub Pages is currently serving raw source files from the branch instead of the built app. Open your GitHub repository → Settings → Pages, change Source to "GitHub Actions", wait ~1 minute for the workflow to finish, and reload this page.'
+            : (bootError || 'A cached file or script prevented Syntaxis from loading. Tap below to clear stale cache and reload.');
+
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.textContent = 'Clear Cache & Reload';
+          btn.setAttribute(
+            'style',
+            'padding:10px 18px;border:0;border-radius:8px;background:#0F172A;color:#FFFFFF;font-size:13px;font-weight:600;cursor:pointer;'
+          );
+          btn.onclick = clearCachesAndReload;
+
+          box.appendChild(h1);
+          box.appendChild(p);
+          box.appendChild(btn);
+          card.appendChild(box);
+          root.appendChild(card);
+        }, 4000);
+      })();
+    </script>
   </body>
 </html>
-

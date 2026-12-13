@@ -12,12 +12,16 @@ import { getFormattedToday } from '../utils/dailySelection';
 
 function getAnonymousClientId(): string {
   const STORAGE_KEY = 'syntaxis_anon_client_id';
-  let id = localStorage.getItem(STORAGE_KEY);
-  if (!id) {
-    id = 'anon_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now();
-    localStorage.setItem(STORAGE_KEY, id);
+  try {
+    let id = localStorage.getItem(STORAGE_KEY);
+    if (!id) {
+      id = 'anon_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now();
+      localStorage.setItem(STORAGE_KEY, id);
+    }
+    return id;
+  } catch {
+    return 'anon_' + Math.random().toString(36).substring(2, 11) + '_' + Date.now();
   }
-  return id;
 }
 
 interface WordSectionProps {
@@ -63,7 +67,12 @@ export const WordSection: React.FC<WordSectionProps> = ({ clearSignal = 0 }) => 
   }, [clearSignal, userVotedWordId]);
 
   useEffect(() => {
-    const storedVote = localStorage.getItem(`syntaxis_word_vote_${todayKey}`);
+    let storedVote: string | null = null;
+    try {
+      storedVote = localStorage.getItem(`syntaxis_word_vote_${todayKey}`);
+    } catch {
+      storedVote = null;
+    }
     if (storedVote) {
       setUserVotedWordId(storedVote);
       setSelectedWordId(storedVote);
@@ -148,7 +157,11 @@ export const WordSection: React.FC<WordSectionProps> = ({ clearSignal = 0 }) => 
       const data = await res.json();
 
       if (res.ok || res.status === 409) {
-        localStorage.setItem(`syntaxis_word_vote_${todayKey}`, selectedWordId);
+        try {
+          localStorage.setItem(`syntaxis_word_vote_${todayKey}`, selectedWordId);
+        } catch {
+          // Ignore storage quota / privacy mode errors
+        }
         setUserVotedWordId(selectedWordId);
 
         if (data.survey) {
@@ -171,7 +184,11 @@ export const WordSection: React.FC<WordSectionProps> = ({ clearSignal = 0 }) => 
         throw new Error(data.error || 'Failed to submit vote');
       }
     } catch {
-      localStorage.setItem(`syntaxis_word_vote_${todayKey}`, selectedWordId);
+      try {
+        localStorage.setItem(`syntaxis_word_vote_${todayKey}`, selectedWordId);
+      } catch {
+        // Ignore storage errors
+      }
       setUserVotedWordId(selectedWordId);
       setVotes((prev) => ({
         ...prev,

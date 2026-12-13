@@ -9,6 +9,13 @@ import { defineConfig, type Plugin } from 'vite';
 const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
+function resolveViteBase(): string {
+  const raw = process.env.VITE_BASE_PATH?.trim();
+  if (!raw) return './';
+  const normalized = raw.replace(/\/+/g, '/');
+  return normalized.endsWith('/') ? normalized : `${normalized}/`;
+}
+
 function collectFilesRecursively(dir: string, baseDir: string): string[] {
   const results: string[] = [];
   if (!fs.existsSync(dir)) return results;
@@ -31,7 +38,14 @@ function syntaxisOfflinePrecachePlugin(): Plugin {
     apply: 'build',
     closeBundle() {
       const distDir = path.resolve(__dirname, 'dist');
+      const indexPath = path.join(distDir, 'index.html');
       const swPath = path.join(distDir, 'sw.js');
+
+      // Copy index.html to 404.html so direct visits to subpaths on GitHub Pages still boot Syntaxis
+      if (fs.existsSync(indexPath)) {
+        fs.copyFileSync(indexPath, path.join(distDir, '404.html'));
+      }
+
       if (!fs.existsSync(swPath)) return;
 
       const allFiles = collectFilesRecursively(distDir, distDir).sort();
@@ -40,10 +54,11 @@ function syntaxisOfflinePrecachePlugin(): Plugin {
       const hash = crypto.createHash('sha256');
 
       for (const rel of allFiles) {
-        // Never precache sw.js, health.json (Kill Switch), or dotfiles like .nojekyll
+        // Never precache sw.js, health.json (Kill Switch), 404.html, or dotfiles like .nojekyll
         if (
           rel === 'sw.js' ||
           rel === 'health.json' ||
+          rel === '404.html' ||
           rel.startsWith('.') ||
           rel.endsWith('.map')
         ) {
@@ -79,7 +94,7 @@ function syntaxisOfflinePrecachePlugin(): Plugin {
 
 export default defineConfig(() => {
   return {
-    base: './',
+    base: resolveViteBase(),
     plugins: [react(), tailwindcss(), syntaxisOfflinePrecachePlugin()],
     resolve: {
       alias: {
