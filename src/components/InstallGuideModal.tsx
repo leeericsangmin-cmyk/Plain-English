@@ -60,7 +60,7 @@ export const InstallGuideModal: React.FC<InstallGuideModalProps> = ({
     >
       <div className="p-5 space-y-5 text-sm text-slate-600 leading-relaxed">
         <p className="text-xs text-slate-600 leading-relaxed">
-          Add Syntaxis to your home screen or desktop for full-screen access.
+          Add Syntaxis to your home screen or desktop for full-screen, offline-ready access — even in airplane mode.
         </p>
         {isInstalled ? (
           <div className="p-3.5 rounded-lg bg-blue-50/70 border border-blue-200 text-xs text-blue-950 flex items-center gap-2">

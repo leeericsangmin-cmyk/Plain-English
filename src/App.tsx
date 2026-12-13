@@ -1,5 +1,5 @@
 import React, { useState, useMemo, useCallback, useEffect, useRef } from 'react';
-import { Feather, WifiOff, AlertCircle, RefreshCw, ShieldOff } from 'lucide-react';
+import { WifiOff, ShieldOff } from 'lucide-react';
 import { Header, ActiveTab } from './components/Header';
 import { OpeningScreen } from './components/OpeningScreen';
 import { WelcomePage } from './components/WelcomePage';
@@ -12,10 +12,10 @@ import { StyleDetailModal } from './components/StyleDetailModal';
 import { InstallGuideModal } from './components/InstallGuideModal';
 import { ModalShell } from './components/ModalShell';
 import { usePWAInstall } from './hooks/usePWAInstall';
+import { useOnlineStatus } from './hooks/useOnlineStatus';
 import {
   checkKillSwitch,
   registerServiceWorker,
-  type KillSwitchStatus,
 } from './utils/killSwitch';
 import { AUTHORS } from './data/authors';
 import { GRAMMATICAL_STYLES } from './data/grammaticalStyles';
@@ -47,83 +47,75 @@ export default function App() {
   const [isInstallModalOpen, setIsInstallModalOpen] = useState<boolean>(false);
   const [clearSignal, setClearSignal] = useState<number>(0);
 
-  const [killSwitchStatus, setKillSwitchStatus] = useState<KillSwitchStatus>('checking');
-  const [isRetryingCheck, setIsRetryingCheck] = useState<boolean>(false);
+  const [isDecommissioned, setIsDecommissioned] = useState<boolean>(false);
   const isCheckingRef = useRef<boolean>(false);
   const isDecommissionedRef = useRef<boolean>(false);
 
   const { isInstallable, isInstalled, isIOS, install } = usePWAInstall();
+  const isOnline = useOnlineStatus();
 
-  const runAvailabilityCheck = useCallback(async (isManualRetry = false) => {
+  const runOnlineKillSwitchCheck = useCallback(async () => {
     if (isDecommissionedRef.current || isCheckingRef.current) return;
-    isCheckingRef.current = true;
-    if (isManualRetry) {
-      setIsRetryingCheck(true);
-    }
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) return;
 
+    isCheckingRef.current = true;
     try {
       const result = await checkKillSwitch();
       if (result.status === 'decommissioned') {
         isDecommissionedRef.current = true;
-      }
-      setKillSwitchStatus(result.status);
-      if (result.status === 'active') {
-        void registerServiceWorker();
+        setIsDecommissioned(true);
       }
     } finally {
       isCheckingRef.current = false;
-      if (isManualRetry) {
-        setIsRetryingCheck(false);
-      }
     }
   }, []);
 
   useEffect(() => {
-    void runAvailabilityCheck(false);
+    // Register offline-first service worker immediately so the app & lexicon precache for offline use
+    void registerServiceWorker();
+
+    // Run non-blocking Kill Switch verification in the background only when online
+    void runOnlineKillSwitchCheck();
 
     const intervalId = window.setInterval(() => {
-      if (!isDecommissionedRef.current) {
-        void runAvailabilityCheck(false);
+      if (!isDecommissionedRef.current && navigator.onLine) {
+        void runOnlineKillSwitchCheck();
       }
     }, 60_000);
 
     const handleFocus = () => {
-      if (!isDecommissionedRef.current) {
-        void runAvailabilityCheck(false);
+      if (!isDecommissionedRef.current && navigator.onLine) {
+        void runOnlineKillSwitchCheck();
       }
     };
 
     const handleVisibilityChange = () => {
-      if (document.visibilityState === 'visible' && !isDecommissionedRef.current) {
-        void runAvailabilityCheck(false);
+      if (
+        document.visibilityState === 'visible' &&
+        !isDecommissionedRef.current &&
+        navigator.onLine
+      ) {
+        void runOnlineKillSwitchCheck();
       }
     };
 
     const handleOnline = () => {
       if (!isDecommissionedRef.current) {
-        void runAvailabilityCheck(false);
-      }
-    };
-
-    const handleOffline = () => {
-      if (!isDecommissionedRef.current) {
-        setKillSwitchStatus('offline_locked');
+        void runOnlineKillSwitchCheck();
       }
     };
 
     window.addEventListener('focus', handleFocus);
     document.addEventListener('visibilitychange', handleVisibilityChange);
     window.addEventListener('online', handleOnline);
-    window.addEventListener('offline', handleOffline);
 
     return () => {
       window.clearInterval(intervalId);
       window.removeEventListener('focus', handleFocus);
       document.removeEventListener('visibilitychange', handleVisibilityChange);
       window.removeEventListener('online', handleOnline);
-      window.removeEventListener('offline', handleOffline);
     };
-  }, [runAvailabilityCheck]);
+  }, [runOnlineKillSwitchCheck]);
 
   const handleSelectAuthor = useCallback((authorId: string) => {
     setActiveAuthorModalId(authorId);
@@ -193,101 +185,34 @@ export default function App() {
     />
   );
 
-  if (killSwitchStatus !== 'active') {
-    if (killSwitchStatus === 'checking') {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] text-slate-900 px-6 antialiased">
-          <div className="max-w-sm w-full text-center space-y-4">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-white flex items-center justify-center">
-              <Feather className="w-5 h-5" strokeWidth={1.75} />
-            </div>
-            <div className="space-y-1">
-              <h1 className="text-lg font-semibold tracking-tight text-slate-900">Syntaxis</h1>
-              <p className="text-xs text-slate-500">Verifying availability&hellip;</p>
-            </div>
-          </div>
-        </div>
-      );
-    }
+  const offlineNotice = !isOnline ? (
+    <div
+      role="status"
+      aria-live="polite"
+      className="fixed bottom-4 left-4 z-40 inline-flex items-center gap-2 px-3 py-1.5 rounded-lg bg-white border border-slate-200 text-xs font-medium text-slate-700 shadow-xs"
+    >
+      <WifiOff className="w-3.5 h-3.5 text-slate-500 shrink-0" />
+      <span>Offline mode · Working without internet</span>
+    </div>
+  ) : null;
 
-    if (killSwitchStatus === 'decommissioned') {
-      return (
-        <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] text-slate-900 px-6 antialiased">
-          <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-md w-full text-center space-y-5">
-            <div className="w-12 h-12 mx-auto rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
-              <ShieldOff className="w-5 h-5" strokeWidth={1.75} />
-            </div>
-            <div className="space-y-2">
-              <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-                Syntaxis Has Been Retired
-              </h1>
-              <p className="text-sm text-slate-600 leading-relaxed">
-                This edition of Syntaxis has been decommissioned and is no longer active. Offline caches and local browser data for this app have been cleared.
-              </p>
-              <p className="text-xs text-slate-500 leading-relaxed pt-1">
-                If you added Syntaxis to your home screen or desktop, you may safely remove the shortcut.
-              </p>
-            </div>
-          </div>
-        </div>
-      );
-    }
-
-    const statusConfig =
-      killSwitchStatus === 'offline_locked'
-        ? {
-            icon: <WifiOff className="w-5 h-5" strokeWidth={1.75} />,
-            title: 'Internet Connection Required',
-            body: 'Syntaxis requires an active internet connection to verify availability. Your local browser data has been kept intact.',
-            primaryLabel: 'Retry',
-            showReload: false,
-          }
-        : killSwitchStatus === 'auth_refresh_required'
-          ? {
-              icon: <RefreshCw className="w-5 h-5" strokeWidth={1.75} />,
-              title: 'Session Refresh Required',
-              body: 'Your session needs to be refreshed before Syntaxis can verify availability. Your local browser data has not been cleared.',
-              primaryLabel: 'Retry Check',
-              showReload: true,
-            }
-          : {
-              icon: <AlertCircle className="w-5 h-5" strokeWidth={1.75} />,
-              title: 'Temporarily Unavailable',
-              body: 'Syntaxis could not reach the server right now. This may be a brief wake-up or network hiccup—your local data has been preserved.',
-              primaryLabel: 'Retry',
-              showReload: false,
-            };
-
+  if (isDecommissioned) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-[#F8F9FA] text-slate-900 px-6 antialiased">
         <div className="bg-white border border-slate-200 rounded-xl p-8 max-w-md w-full text-center space-y-5">
-          <div className="w-12 h-12 mx-auto rounded-xl bg-slate-900 text-white flex items-center justify-center">
-            {statusConfig.icon}
+          <div className="w-12 h-12 mx-auto rounded-xl bg-slate-100 text-slate-700 flex items-center justify-center">
+            <ShieldOff className="w-5 h-5" strokeWidth={1.75} />
           </div>
           <div className="space-y-2">
             <h1 className="text-xl font-semibold tracking-tight text-slate-900">
-              {statusConfig.title}
+              Syntaxis Has Been Retired
             </h1>
-            <p className="text-sm text-slate-600 leading-relaxed">{statusConfig.body}</p>
-          </div>
-          <div className="flex flex-wrap items-center justify-center gap-2.5 pt-1">
-            <button
-              type="button"
-              disabled={isRetryingCheck}
-              onClick={() => void runAvailabilityCheck(true)}
-              className="px-5 py-2.5 text-xs font-semibold bg-slate-900 text-white hover:bg-blue-700 disabled:bg-slate-200 disabled:text-slate-400 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer disabled:cursor-not-allowed focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-            >
-              {isRetryingCheck ? 'Checking...' : statusConfig.primaryLabel}
-            </button>
-            {statusConfig.showReload && (
-              <button
-                type="button"
-                onClick={() => window.location.reload()}
-                className="px-4 py-2.5 text-xs font-medium bg-white border border-slate-200 text-slate-700 hover:bg-slate-50 hover:text-slate-900 rounded-lg transition-colors whitespace-nowrap shrink-0 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-blue-600"
-              >
-                Reload App
-              </button>
-            )}
+            <p className="text-sm text-slate-600 leading-relaxed">
+              This edition of Syntaxis has been decommissioned and is no longer active. Offline caches and local browser data for this app have been cleared.
+            </p>
+            <p className="text-xs text-slate-500 leading-relaxed pt-1">
+              If you added Syntaxis to your home screen or desktop, you may safely remove the shortcut.
+            </p>
           </div>
         </div>
       </div>
@@ -303,6 +228,7 @@ export default function App() {
           showInstallButton={!isInstalled}
           onOpenInstall={() => setIsInstallModalOpen(true)}
         />
+        {offlineNotice}
         {privacyModal}
         {installModal}
       </>
@@ -487,6 +413,7 @@ export default function App() {
         </div>
       </ModalShell>
 
+      {offlineNotice}
       {privacyModal}
       {installModal}
 

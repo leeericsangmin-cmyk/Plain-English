@@ -1,44 +1,117 @@
-const CACHE_NAME = 'syntaxis-offline-v2';
+const CACHE_VERSION = '__SW_CACHE_VERSION__';
+const APP_CACHE = `syntaxis-app-${CACHE_VERSION}`;
+const LEXICON_CACHE = `syntaxis-lexicon-${CACHE_VERSION}`;
+const FONT_CACHE = 'syntaxis-fonts-v1';
 
-function getOfflineUrl() {
-  return new URL('offline.html', self.registration.scope).href;
+// Injected automatically at build time by vite.config.ts (safe defaults in dev)
+const PRECACHE_CORE = /*__SW_PRECACHE_CORE__*/ [];
+const PRECACHE_LEXICON = /*__SW_PRECACHE_LEXICON__*/ [];
+
+function resolveScopedUrl(relativePath) {
+  return new URL(relativePath, self.registration.scope).href;
+}
+
+async function cacheUrlsSafely(cacheName, relativePaths, batchSize = 6) {
+  if (!Array.isArray(relativePaths) || relativePaths.length === 0) return;
+  const cache = await caches.open(cacheName);
+  const urls = relativePaths.map(resolveScopedUrl);
+
+  for (let i = 0; i < urls.length; i += batchSize) {
+    const batch = urls.slice(i, i + batchSize);
+    await Promise.all(
+      batch.map(async (url) => {
+        try {
+          const existing = await cache.match(url);
+          if (existing) return;
+          const response = await fetch(new Request(url, { cache: 'reload' }));
+          if (response && response.ok) {
+            await cache.put(url, response.clone());
+          }
+        } catch {
+          // Skip individual failures gracefully so install/activate never breaks
+        }
+      })
+    );
+  }
 }
 
 self.addEventListener('install', (event) => {
+  const coreAssets =
+    Array.isArray(PRECACHE_CORE) && PRECACHE_CORE.length > 0
+      ? PRECACHE_CORE
+      : ['./', './index.html', './manifest.json', './offline.html', './lexicon-data/index.json'];
+
   event.waitUntil(
-    caches
-      .open(CACHE_NAME)
-      .then((cache) => cache.add(new Request(getOfflineUrl(), { cache: 'reload' })))
-      .then(() => self.skipWaiting())
+    cacheUrlsSafely(APP_CACHE, coreAssets, 6).then(() => self.skipWaiting())
   );
 });
 
 self.addEventListener('activate', (event) => {
+  const validCaches = new Set([APP_CACHE, LEXICON_CACHE, FONT_CACHE]);
+
   event.waitUntil(
     caches
       .keys()
       .then((cacheNames) =>
         Promise.all(
           cacheNames
-            .filter((name) => name !== CACHE_NAME)
+            .filter((name) => !validCaches.has(name))
             .map((name) => caches.delete(name))
         )
       )
       .then(() => self.clients.claim())
+      .then(() => {
+        // Warm up all 26 lexicon definition shards in background so airplane mode has 100% of definitions
+        if (Array.isArray(PRECACHE_LEXICON) && PRECACHE_LEXICON.length > 0) {
+          void cacheUrlsSafely(LEXICON_CACHE, PRECACHE_LEXICON, 4);
+        }
+      })
   );
 });
+
+async function fetchWithTimeout(request, timeoutMs = 3000) {
+  const controller = new AbortController();
+  const timeoutId = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(request, { signal: controller.signal });
+  } finally {
+    clearTimeout(timeoutId);
+  }
+}
 
 self.addEventListener('fetch', (event) => {
   const { request } = event;
 
-  // Only handle GET requests
   if (request.method !== 'GET') {
     return;
   }
 
   const url = new URL(request.url);
 
-  // Leave cross-origin requests, /api/* routes, health.json, and sw.js completely untouched
+  // Cache Google Fonts (Cache-First) so offline typography stays sharp
+  if (
+    url.origin === 'https://fonts.googleapis.com' ||
+    url.origin === 'https://fonts.gstatic.com'
+  ) {
+    event.respondWith(
+      caches.open(FONT_CACHE).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        try {
+          const response = await fetch(request);
+          if (response && (response.ok || response.type === 'opaque')) {
+            await cache.put(request, response.clone());
+          }
+          return response;
+        } catch {
+          return new Response('', { status: 204 });
+        }
+      })
+    );
+    return;
+  }
+
+  // Leave other cross-origin requests, /api/* routes, health.json, and sw.js strictly network-only
   if (
     url.origin !== self.location.origin ||
     url.pathname.startsWith('/api/') ||
@@ -48,23 +121,72 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Navigation requests: strictly network-only with offline.html fallback
+  // Navigation requests: Network-First (short timeout) with cached app shell fallback for instant offline launch
   if (request.mode === 'navigate') {
     event.respondWith(
-      fetch(request).catch(async () => {
-        const cachedOffline = await caches.match(getOfflineUrl());
+      (async () => {
+        const appCache = await caches.open(APP_CACHE);
+        try {
+          const networkResponse = await fetchWithTimeout(request, 3500);
+          if (networkResponse && networkResponse.ok) {
+            await appCache.put(resolveScopedUrl('./index.html'), networkResponse.clone());
+            return networkResponse;
+          }
+        } catch {
+          // Offline or timed out — serve cached app shell below
+        }
+
+        const cachedApp =
+          (await appCache.match(request)) ||
+          (await appCache.match(resolveScopedUrl('./index.html'))) ||
+          (await appCache.match(resolveScopedUrl('./')));
+        if (cachedApp) {
+          return cachedApp;
+        }
+
+        const cachedOffline = await appCache.match(resolveScopedUrl('./offline.html'));
         if (cachedOffline) {
           return cachedOffline;
         }
-        return new Response('Offline — an active internet connection is required.', {
+
+        return new Response('Offline — please reconnect once to finish loading Syntaxis.', {
           status: 503,
           headers: { 'Content-Type': 'text/plain; charset=utf-8' },
         });
+      })()
+    );
+    return;
+  }
+
+  // Static Lexicon JSON shards: Cache-First so all 16,312 words & definitions work instantaneously offline
+  if (url.pathname.includes('/lexicon-data/')) {
+    const targetCacheName = url.pathname.endsWith('/index.json') ? APP_CACHE : LEXICON_CACHE;
+    event.respondWith(
+      caches.open(targetCacheName).then(async (cache) => {
+        const cached = await cache.match(request);
+        if (cached) return cached;
+        const networkResponse = await fetch(request);
+        if (networkResponse && networkResponse.ok) {
+          await cache.put(request, networkResponse.clone());
+        }
+        return networkResponse;
       })
     );
     return;
   }
 
-  // All other same-origin requests: strictly network-only (no stale bundles or responses)
-  event.respondWith(fetch(request));
+  // Same-origin static assets (JS bundles, CSS, icons, manifest): Cache-First with network fallback
+  event.respondWith(
+    caches.open(APP_CACHE).then(async (cache) => {
+      const cached = await cache.match(request);
+      if (cached) {
+        return cached;
+      }
+      const networkResponse = await fetch(request);
+      if (networkResponse && networkResponse.ok) {
+        await cache.put(request, networkResponse.clone());
+      }
+      return networkResponse;
+    })
+  );
 });

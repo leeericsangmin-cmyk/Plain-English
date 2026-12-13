@@ -68,15 +68,26 @@ export const WordSection: React.FC<WordSectionProps> = ({ clearSignal = 0 }) => 
       setUserVotedWordId(storedVote);
       setSelectedWordId(storedVote);
       setInspectedWordId(storedVote);
+      setVotes((prev) => ({
+        ...prev,
+        [storedVote]: (prev[storedVote] || 0) + 1,
+      }));
+      setTotalVotes((prev) => prev + 1);
     }
   }, [todayKey]);
 
   useEffect(() => {
+    if (typeof navigator !== 'undefined' && navigator.onLine === false) {
+      return;
+    }
+
     let isMounted = true;
     async function fetchSurvey() {
       try {
         const res = await fetch(`/api/words/today?date=${todayKey}`);
         if (!res.ok) return;
+        const contentType = res.headers.get('content-type') || '';
+        if (!contentType.includes('application/json')) return;
         const data: DailyWordSurvey = await res.json();
         if (isMounted && data) {
           if (data.words && data.words.length === 4) {
