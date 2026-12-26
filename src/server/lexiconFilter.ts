@@ -7,6 +7,13 @@ import {
   CLOSED_CLASS_BY_CATEGORY,
   type LocalLexiconSense,
 } from '../data/closedClassLexicon';
+import {
+  GRE_SAT_ADJECTIVE_SET,
+  GRE_SAT_VERB_SET,
+  GRE_SAT_STANDALONE_ADJECTIVES,
+  GRE_SAT_FALLBACK_ADJ_DEFS,
+  GRE_SAT_FALLBACK_VERB_DEFS,
+} from '../data/greSatVocabulary';
 
 export type LocalLexiconCategory =
   | 'adjectives'
@@ -32,9 +39,11 @@ export interface LocalLexiconDefinitionPayload {
  * Self-contained, zero-API, commercial-friendly (MIT-licensed) English Lexicon engine.
  *
  * All word lists and definitions are loaded 100% locally at startup with zero external API calls:
- *  - WordNet 3.1 via `wordnet-db` (MIT License) for Adjective & Verb base words, definitions, and examples
+ *  - WordNet 3.1 via `wordnet-db` (MIT License) for Adjective & Verb base words, definitions, examples,
+ *    and SemCor corpus usage frequency (`index.sense`)
+ *  - Curated GRE & SAT non-noun vocabulary (`greSatVocabulary.ts`) for comprehensive exam coverage
  *  - Curated closed-class dictionary (`closedClassLexicon.ts`) for Prepositions, Conjunctions, Determiners & Articles
- *  - SCOWL via `wordlist-english` (MIT License, US English tiers <= 60) for common-to-literary frequency filtering
+ *  - SCOWL via `wordlist-english` (MIT License, US English tiers 10–70) calibrated to GRE & SAT usage frequency
  *  - `cuss` (MIT License) for profanity, vulgarity, and slur filtering
  */
 
@@ -46,6 +55,7 @@ const SCOWL_TIERS = [
   'english/50',
   'english/55',
   'english/60',
+  'english/70',
   'english/american/10',
   'english/american/20',
   'english/american/35',
@@ -53,6 +63,18 @@ const SCOWL_TIERS = [
   'english/american/50',
   'english/american/55',
   'english/american/60',
+  'english/american/70',
+] as const;
+
+const SCOWL_BRITISH_ONLY_TIERS = [
+  'english/british/10',
+  'english/british/20',
+  'english/british/35',
+  'english/british/40',
+  'english/british/50',
+  'english/british/55',
+  'english/british/60',
+  'english/british/70',
 ] as const;
 
 const COMMON_ENGLISH_WORDS: Set<string> = (() => {
@@ -70,6 +92,25 @@ const COMMON_ENGLISH_WORDS: Set<string> = (() => {
   }
   for (const core of ['a', 'an', 'the', 'onto', 'into', 'upon', 'amid', 'among', 'toward', 'while']) {
     set.add(core);
+  }
+  return set;
+})();
+
+const BRITISH_ONLY_SPELLINGS: Set<string> = (() => {
+  const set = new Set<string>();
+  const data = wordlistEnglish as Record<string, string[]>;
+  for (const tier of SCOWL_BRITISH_ONLY_TIERS) {
+    const words = data[tier];
+    if (Array.isArray(words)) {
+      for (const word of words) {
+        if (typeof word === 'string' && /^[a-z]+$/i.test(word)) {
+          const lower = word.toLowerCase();
+          if (!COMMON_ENGLISH_WORDS.has(lower)) {
+            set.add(lower);
+          }
+        }
+      }
+    }
   }
   return set;
 })();
@@ -139,6 +180,8 @@ const BLOCKED_OFFENSIVE_STEMS = [
   'slutty',
   'horny',
   'scumbag',
+  'goddam',
+  'bedamn',
 ];
 
 const SINGLE_LETTER_ALLOWED_BY_CATEGORY: Record<string, Set<string>> = {
@@ -314,31 +357,25 @@ const ALTERNATE_SPELLING_EXCLUSIONS = new Set([
   'thru',
   'tho',
   'til',
+  'sceptical',
+  'instal',
+  'imbed',
+  'despatch',
+  'inclose',
+  'reenforce',
+  'indorse',
+  'intrust',
+  'dextrous',
+  'esthetic',
+  'incertain',
+  'silvan',
+  'polemic',
 ]);
 
 // Known alternative spellings in WordNet mapped to their preferred canonical headword
 const CANONICAL_ADJ_REPLACEMENTS: Record<string, string> = {
-  absentminded: 'absent-minded',
-  bowlegged: 'bow-legged',
   unsaleable: 'unsalable',
 };
-
-const PREFER_HYPHENATED_ADJECTIVES = new Set([
-  'flat-footed',
-  'knock-down',
-  'level-headed',
-  'light-headed',
-  'long-time',
-  'mealy-mouthed',
-  'non-conducting',
-  'non-living',
-  'non-poisonous',
-  'red-brick',
-  'strait-laced',
-  'sure-footed',
-  'top-notch',
-  'trend-setting',
-]);
 
 const STANDALONE_NON_INFLECTED_WORDS = new Set([
   'wicked',
@@ -479,11 +516,52 @@ function loadWordNetIndexSet(filename: 'index.verb' | 'index.adj'): Set<string> 
     const spaceIdx = line.indexOf(' ');
     if (spaceIdx <= 0) continue;
     const lemma = line.slice(0, spaceIdx).replace(/_/g, ' ').trim().toLowerCase();
-    if (lemma && /^[a-z]+(?:-[a-z]+)?$/.test(lemma)) {
+    if (lemma && /^[a-z]+$/.test(lemma)) {
       set.add(lemma);
     }
   }
   return set;
+}
+
+/**
+ * Loads SemCor corpus usage frequency counts (`tag_cnt`) from WordNet 3.1 `index.sense`
+ * for adjectives (ss_type 3/5) and verbs (ss_type 2). Used alongside SCOWL tiers 10–70
+ * to admit clean English words matching GRE/SAT attested usage frequency.
+ */
+function loadWordNetCorpusFrequencySets(): {
+  attestedAdj: Set<string>;
+  attestedVerb: Set<string>;
+} {
+  const attestedAdj = new Set<string>();
+  const attestedVerb = new Set<string>();
+  const fullPath = safeWordNetPath('index.sense');
+  if (!fs.existsSync(fullPath)) {
+    return { attestedAdj, attestedVerb };
+  }
+
+  const rawContent = fs.readFileSync(fullPath, 'utf8');
+  for (const line of rawContent.split('\n')) {
+    if (!line) continue;
+    const parts = line.split(' ');
+    if (parts.length < 4) continue;
+    const tagCnt = Number.parseInt(parts[3], 10);
+    if (!Number.isFinite(tagCnt) || tagCnt < 1) continue;
+
+    const senseKey = parts[0];
+    const pctIdx = senseKey.indexOf('%');
+    if (pctIdx <= 0) continue;
+    const lemma = senseKey.slice(0, pctIdx).toLowerCase();
+    if (!/^[a-z]+$/.test(lemma)) continue;
+
+    const ssType = senseKey[pctIdx + 1];
+    if (ssType === '3' || ssType === '5') {
+      attestedAdj.add(lemma);
+    } else if (ssType === '2') {
+      attestedVerb.add(lemma);
+    }
+  }
+
+  return { attestedAdj, attestedVerb };
 }
 
 function loadOptionalWordNetExcForms(filename: 'verb.exc' | 'adj.exc'): Set<string> {
@@ -542,6 +620,10 @@ const WORDNET_BASE_ADJECTIVES = loadWordNetIndexSet('index.adj');
 const WORDNET_PARTICIPLE_ADJS = loadWordNetParticipleAdjs();
 const WORDNET_VERB_EXC_FORMS = loadOptionalWordNetExcForms('verb.exc');
 const WORDNET_ADJ_EXC_FORMS = loadOptionalWordNetExcForms('adj.exc');
+const {
+  attestedAdj: WORDNET_SEMCOR_ATTESTED_ADJS,
+  attestedVerb: WORDNET_SEMCOR_ATTESTED_VERBS,
+} = loadWordNetCorpusFrequencySets();
 
 function hasMatchingBaseVerbForPast(word: string): boolean {
   if (!word.endsWith('ed') || word.length < 4) return false;
@@ -629,11 +711,15 @@ export function isInflectedOrVariantWord(word: string, category: string): boolea
   const lower = word.trim().toLowerCase();
   if (!lower) return false;
 
-  if (ALTERNATE_SPELLING_EXCLUSIONS.has(lower)) {
+  if (ALTERNATE_SPELLING_EXCLUSIONS.has(lower) || BRITISH_ONLY_SPELLINGS.has(lower)) {
     return true;
   }
 
   if (STANDALONE_NON_INFLECTED_WORDS.has(lower)) {
+    return false;
+  }
+
+  if (category === 'adjectives' && GRE_SAT_STANDALONE_ADJECTIVES.has(lower)) {
     return false;
   }
 
@@ -706,6 +792,9 @@ export function isCleanCommonLexiconWord(title: string, category: string): boole
   const trimmed = title.trim();
   if (!trimmed || trimmed.length > 48) return false;
 
+  // Strictly disallow any word containing a dash or hyphen anywhere in the Lexicon
+  if (/[-–—]/.test(trimmed)) return false;
+
   const isClosedClass =
     category === 'prepositions' ||
     category === 'conjunctions' ||
@@ -714,17 +803,16 @@ export function isCleanCommonLexiconWord(title: string, category: string): boole
     category === 'articles';
 
   if (isClosedClass) {
-    if (!/^[A-Za-z]+(?:[ -][A-Za-z]+){0,2}$/.test(trimmed)) {
+    if (!/^[A-Za-z]+(?: [A-Za-z]+){0,2}$/.test(trimmed)) {
       return false;
     }
   } else {
-    if (!/^[A-Za-z]+(?:-[A-Za-z]+)?$/.test(trimmed)) {
+    if (!/^[A-Za-z]+$/.test(trimmed)) {
       return false;
     }
   }
 
-  const tokens = trimmed.split(/[ -]+/);
-  const hasHyphen = trimmed.includes('-');
+  const tokens = trimmed.split(/ +/);
 
   if (tokens.length === 1 && tokens[0].length === 1) {
     const allowedSingles = SINGLE_LETTER_ALLOWED_BY_CATEGORY[category];
@@ -742,7 +830,7 @@ export function isCleanCommonLexiconWord(title: string, category: string): boole
       return false;
     }
     if (tokens.length > 1 && token.length === 1) {
-      if (hasHyphen || !isClosedClass || token.toLowerCase() !== 'a' || i !== 0) {
+      if (!isClosedClass || token.toLowerCase() !== 'a' || i !== 0) {
         return false;
       }
     }
@@ -756,9 +844,20 @@ export function isCleanCommonLexiconWord(title: string, category: string): boole
     return false;
   }
 
-  for (const token of tokens) {
-    if (!COMMON_ENGLISH_WORDS.has(token.toLowerCase())) {
-      return false;
+  const lower = trimmed.toLowerCase();
+  const isCuratedGreSatWord =
+    (category === 'adjectives' && GRE_SAT_ADJECTIVE_SET.has(lower)) ||
+    (category === 'verbs' && GRE_SAT_VERB_SET.has(lower));
+  const isSemCorFrequencyMatched =
+    !BRITISH_ONLY_SPELLINGS.has(lower) &&
+    ((category === 'adjectives' && WORDNET_SEMCOR_ATTESTED_ADJS.has(lower)) ||
+      (category === 'verbs' && WORDNET_SEMCOR_ATTESTED_VERBS.has(lower)));
+
+  if (!isCuratedGreSatWord && !isSemCorFrequencyMatched) {
+    for (const token of tokens) {
+      if (!COMMON_ENGLISH_WORDS.has(token.toLowerCase())) {
+        return false;
+      }
     }
   }
 
@@ -770,7 +869,7 @@ export function isCleanCommonLexiconWord(title: string, category: string): boole
 }
 
 const OFFENSIVE_USAGE_LABEL_REGEX =
-  /\b(vulgar|offensive|derogatory|ethnic slur|racial slur|slur|pejorative|profane|obscene|taboo|expletive|coarse slang)\b/i;
+  /\([^)]*\b(?:vulgar|offensive|derogatory|ethnic slur|racial slur|pejorative|profane|obscene|taboo|expletive|coarse slang)\b[^)]*\)|\b(?:ethnic slur|racial slur|coarse slang)\b/i;
 
 /**
  * Excludes relational/boilerplate, synonym-only, alternative-form, past-participle,
@@ -898,8 +997,7 @@ function loadWordNetDefinitionsMap(
 }
 
 function deduplicateLexiconSpellingVariants(
-  words: string[],
-  category: LocalLexiconCategory
+  words: string[]
 ): string[] {
   const groups = new Map<string, string[]>();
   for (const word of words) {
@@ -917,16 +1015,6 @@ function deduplicateLexiconSpellingVariants(
     if (group.length === 1) {
       deduped.push(group[0]);
       continue;
-    }
-
-    if (category === 'adjectives') {
-      const preferredHyphen = group.find((w) =>
-        PREFER_HYPHENATED_ADJECTIVES.has(w.toLowerCase())
-      );
-      if (preferredHyphen) {
-        deduped.push(preferredHyphen);
-        continue;
-      }
     }
 
     const closedSingle = group.find((w) => !w.includes('-') && !w.includes(' '));
@@ -955,7 +1043,7 @@ function buildLocalLexiconIndex(): LocalLexiconIndex {
   const adjDefsMap = loadWordNetDefinitionsMap('data.adj');
   const verbDefsMap = loadWordNetDefinitionsMap('data.verb');
 
-  // Map canonicalized adjective aliases so e.g. absent-minded inherits absentminded's WordNet gloss
+  // Map canonicalized adjective aliases
   for (const [alias, canonical] of Object.entries(CANONICAL_ADJ_REPLACEMENTS)) {
     const aliasDefs = adjDefsMap.get(alias);
     if (aliasDefs && aliasDefs.length > 0 && !adjDefsMap.has(canonical)) {
@@ -963,52 +1051,94 @@ function buildLocalLexiconIndex(): LocalLexiconIndex {
     }
   }
 
+  // Merge clean local fallback definitions for GRE/SAT words absent from WordNet
+  // or whose only WordNet gloss was a disallowed relational/boilerplate phrase
+  for (const [word, senses] of Object.entries(GRE_SAT_FALLBACK_ADJ_DEFS)) {
+    const existing = adjDefsMap.get(word);
+    if (!existing || existing.length === 0) {
+      const cleanSenses = senses.filter((s) => !isDisallowedDefinitionSense(s.definition));
+      if (cleanSenses.length > 0) {
+        adjDefsMap.set(word, cleanSenses);
+      }
+    }
+  }
+  for (const [word, senses] of Object.entries(GRE_SAT_FALLBACK_VERB_DEFS)) {
+    const existing = verbDefsMap.get(word);
+    if (!existing || existing.length === 0) {
+      const cleanSenses = senses.filter((s) => !isDisallowedDefinitionSense(s.definition));
+      if (cleanSenses.length > 0) {
+        verbDefsMap.set(word, cleanSenses);
+      }
+    }
+  }
+
   // Build filtered Adjectives & Verbs strictly requiring >= 1 clean local definition
   const buildWordNetCategory = (
     category: 'adjectives' | 'verbs',
-    defsMap: Map<string, LocalLexiconSense[]>
+    defsMap: Map<string, LocalLexiconSense[]>,
+    curatedGreSatSet: Set<string>
   ): string[] => {
     const indexFile = category === 'adjectives' ? 'index.adj' : 'index.verb';
     const rawContent = fs.readFileSync(safeWordNetPath(indexFile), 'utf8');
     const wordSet = new Set<string>();
 
-    for (const line of rawContent.split('\n')) {
-      if (!line || line.startsWith(' ')) continue;
-      const spaceIdx = line.indexOf(' ');
-      if (spaceIdx <= 0) continue;
-      let rawLemma = line.slice(0, spaceIdx).replace(/_/g, ' ').trim();
-      if (!rawLemma) continue;
+    const tryAddCandidate = (rawCandidate: string) => {
+      let rawLemma = rawCandidate.trim();
+      if (!rawLemma) return;
 
       const lower = rawLemma.toLowerCase();
       if (category === 'adjectives') {
-        if (PAST_PARTICIPLE_ONLY_ADJS.has(lower)) continue;
+        if (PAST_PARTICIPLE_ONLY_ADJS.has(lower)) return;
         if (Object.prototype.hasOwnProperty.call(CANONICAL_ADJ_REPLACEMENTS, lower)) {
           rawLemma = CANONICAL_ADJ_REPLACEMENTS[lower];
         }
       }
 
-      if (!isCleanCommonLexiconWord(rawLemma, category)) continue;
+      if (!isCleanCommonLexiconWord(rawLemma, category)) return;
 
       // Guarantee every listed word has at least 1 clean, non-disallowed local definition
       const senses = defsMap.get(rawLemma.toLowerCase());
-      if (!senses || senses.length === 0) continue;
+      if (!senses || senses.length === 0) return;
 
       wordSet.add(rawLemma);
+    };
+
+    for (const line of rawContent.split('\n')) {
+      if (!line || line.startsWith(' ')) continue;
+      const spaceIdx = line.indexOf(' ');
+      if (spaceIdx <= 0) continue;
+      const rawLemma = line.slice(0, spaceIdx).replace(/_/g, ' ').trim();
+      tryAddCandidate(rawLemma);
     }
 
-    return deduplicateLexiconSpellingVariants(Array.from(wordSet), category);
+    // Ensure every curated GRE & SAT non-noun word with a clean local definition is included
+    for (const word of curatedGreSatSet) {
+      tryAddCandidate(word);
+    }
+
+    return deduplicateLexiconSpellingVariants(Array.from(wordSet));
   };
 
-  const adjectives = buildWordNetCategory('adjectives', adjDefsMap);
-  const verbs = buildWordNetCategory('verbs', verbDefsMap);
+  const adjectives = buildWordNetCategory('adjectives', adjDefsMap, GRE_SAT_ADJECTIVE_SET);
+  const verbs = buildWordNetCategory('verbs', verbDefsMap, GRE_SAT_VERB_SET);
 
   const prepositions = CLOSED_CLASS_BY_CATEGORY.prepositions
-    .filter((entry) => entry.definitions.length > 0 && !isNumberLexiconWord(entry.word, 'prepositions'))
+    .filter(
+      (entry) =>
+        entry.definitions.length > 0 &&
+        !/[-–—]/.test(entry.word) &&
+        !isNumberLexiconWord(entry.word, 'prepositions')
+    )
     .map((entry) => entry.word)
     .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 
   const conjunctions = CLOSED_CLASS_BY_CATEGORY.conjunctions
-    .filter((entry) => entry.definitions.length > 0 && !isNumberLexiconWord(entry.word, 'conjunctions'))
+    .filter(
+      (entry) =>
+        entry.definitions.length > 0 &&
+        !/[-–—]/.test(entry.word) &&
+        !isNumberLexiconWord(entry.word, 'conjunctions')
+    )
     .map((entry) => entry.word)
     .sort((a, b) => a.localeCompare(b, 'en', { sensitivity: 'base' }));
 
@@ -1016,6 +1146,7 @@ function buildLocalLexiconIndex(): LocalLexiconIndex {
     .filter(
       (entry) =>
         entry.definitions.length > 0 &&
+        !/[-–—]/.test(entry.word) &&
         !isNumberLexiconWord(entry.word, 'determiners_articles')
     )
     .map((entry) => entry.word)
