@@ -228,18 +228,50 @@ export async function checkKillSwitch(): Promise<KillSwitchResult> {
 let swRegistered = false;
 
 /**
- * Registers the network-only service worker (/sw.js).
- * Call ONLY after checkKillSwitch() confirms status === "active".
+ * Registers the offline-first service worker (./sw.js) in production builds.
+ * In development mode, unregisters any stale service workers and clears old dev caches
+ * so live edits are always visible immediately.
  */
 export async function registerServiceWorker(): Promise<void> {
   if (swRegistered) return;
   if (typeof window === 'undefined' || !('serviceWorker' in navigator)) return;
 
+  if (import.meta.env.DEV) {
+    swRegistered = true;
+    try {
+      const registrations = await navigator.serviceWorker.getRegistrations();
+      const hadController = Boolean(navigator.serviceWorker.controller);
+      await Promise.all(registrations.map((reg) => reg.unregister().catch(() => false)));
+      if ('caches' in window) {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map((name) => caches.delete(name).catch(() => false)));
+      }
+      if (hadController && !window.sessionStorage.getItem('syntaxis_dev_sw_cleared')) {
+        window.sessionStorage.setItem('syntaxis_dev_sw_cleared', '1');
+        window.location.reload();
+      }
+    } catch {
+      // Non-fatal in restricted preview environments
+    }
+    return;
+  }
+
   try {
-    await navigator.serviceWorker.register('./sw.js', {
+    const hadController = Boolean(navigator.serviceWorker.controller);
+    if (hadController) {
+      let reloaded = false;
+      navigator.serviceWorker.addEventListener('controllerchange', () => {
+        if (reloaded) return;
+        reloaded = true;
+        window.location.reload();
+      });
+    }
+
+    const registration = await navigator.serviceWorker.register('./sw.js', {
       scope: './',
       updateViaCache: 'none',
     });
+    void registration.update().catch(() => undefined);
     swRegistered = true;
   } catch {
     // Non-fatal in unsupported/restricted preview environments

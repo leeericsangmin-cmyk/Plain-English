@@ -1,9 +1,10 @@
 const CACHE_VERSION = '__SW_CACHE_VERSION__';
+const IS_DEV_MODE = CACHE_VERSION === '__SW_CACHE_VERSION__';
 const APP_CACHE = `syntaxis-app-${CACHE_VERSION}`;
 const LEXICON_CACHE = `syntaxis-lexicon-${CACHE_VERSION}`;
 const FONT_CACHE = 'syntaxis-fonts-v1';
 
-// Injected automatically at build time by vite.config.ts (safe defaults in dev)
+// Injected automatically at build time by vite.config.ts (empty in dev)
 const PRECACHE_CORE = /*__SW_PRECACHE_CORE__*/ [];
 const PRECACHE_LEXICON = /*__SW_PRECACHE_LEXICON__*/ [];
 
@@ -18,6 +19,17 @@ function isHtmlResponse(response) {
 
 function expectsNonHtmlAsset(pathname) {
   return /\.(?:js|mjs|css|json|png|svg|ico|woff2?)$/i.test(pathname);
+}
+
+function isViteDevPath(pathname) {
+  return (
+    pathname.startsWith('/src/') ||
+    pathname.startsWith('/@vite/') ||
+    pathname.startsWith('/@react-refresh') ||
+    pathname.startsWith('/@fs/') ||
+    pathname.startsWith('/@id/') ||
+    pathname.startsWith('/node_modules/')
+  );
 }
 
 async function cacheUrlsSafely(cacheName, relativePaths, batchSize = 6) {
@@ -48,6 +60,11 @@ async function cacheUrlsSafely(cacheName, relativePaths, batchSize = 6) {
 }
 
 self.addEventListener('install', (event) => {
+  if (IS_DEV_MODE) {
+    event.waitUntil(self.skipWaiting());
+    return;
+  }
+
   const coreAssets =
     Array.isArray(PRECACHE_CORE) && PRECACHE_CORE.length > 0
       ? PRECACHE_CORE
@@ -59,6 +76,26 @@ self.addEventListener('install', (event) => {
 });
 
 self.addEventListener('activate', (event) => {
+  if (IS_DEV_MODE) {
+    // Purge any stale caches left by earlier dev SW versions, unregister this dev SW,
+    // and refresh open windows once so they immediately drop cached old modules.
+    event.waitUntil(
+      (async () => {
+        const cacheNames = await caches.keys();
+        await Promise.all(cacheNames.map((name) => caches.delete(name)));
+        await self.clients.claim();
+        const windowClients = await self.clients.matchAll({ type: 'window' });
+        await self.registration.unregister().catch(() => false);
+        if (cacheNames.length > 0) {
+          await Promise.all(
+            windowClients.map((client) => client.navigate(client.url).catch(() => null))
+          );
+        }
+      })()
+    );
+    return;
+  }
+
   const validCaches = new Set([APP_CACHE, LEXICON_CACHE, FONT_CACHE]);
 
   event.waitUntil(
@@ -95,6 +132,10 @@ async function fetchWithTimeout(request, timeoutMs = 3500, cacheMode) {
 }
 
 self.addEventListener('fetch', (event) => {
+  if (IS_DEV_MODE) {
+    return;
+  }
+
   const { request } = event;
 
   if (request.method !== 'GET') {
@@ -126,9 +167,10 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Leave other cross-origin requests, /api/* routes, health.json, and sw.js strictly network-only
+  // Leave cross-origin requests, Vite dev paths, /api/* routes, health.json, and sw.js strictly network-only
   if (
     url.origin !== self.location.origin ||
+    isViteDevPath(url.pathname) ||
     url.pathname.startsWith('/api/') ||
     url.pathname.endsWith('/health.json') ||
     url.pathname.endsWith('/sw.js')
@@ -173,7 +215,7 @@ self.addEventListener('fetch', (event) => {
     return;
   }
 
-  // Static Lexicon JSON shards: Cache-First so all 16,312 words & definitions work instantaneously offline
+  // Static Lexicon JSON shards: Cache-First so all words & definitions work instantaneously offline
   if (url.pathname.includes('/lexicon-data/')) {
     const targetCacheName = url.pathname.endsWith('/index.json') ? APP_CACHE : LEXICON_CACHE;
     event.respondWith(
