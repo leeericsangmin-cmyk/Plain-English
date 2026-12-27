@@ -12,7 +12,7 @@ const TOUR_STEPS: TourStep[] = [
     targetSelector: '[data-tour="nav-tabs"]',
     title: 'Workspace Mode Switcher',
     description:
-      'Switch cleanly between Words of the Day, Home spotlight, the Built-in Non-Noun Lexicon, 100 Historical Authors, and 65 Grammatical Styles.',
+      'Switch cleanly between Home spotlight, the Built-in Non-Noun Lexicon, 100 Historical Authors, and 65 Grammatical Styles.',
   },
   {
     targetSelector: '[data-tour="style-card"]',

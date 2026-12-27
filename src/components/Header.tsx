@@ -1,6 +1,6 @@
 import React from 'react';
 
-export type ActiveTab = 'welcome' | 'lexicon' | 'authors' | 'styles' | 'word';
+export type ActiveTab = 'welcome' | 'lexicon' | 'authors' | 'styles';
 
 interface HeaderProps {
   onReturnToOpening: () => void;

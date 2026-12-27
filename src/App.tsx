@@ -5,7 +5,6 @@ import { OpeningScreen } from './components/OpeningScreen';
 import { WelcomePage } from './components/WelcomePage';
 import { AuthorExplorer } from './components/AuthorExplorer';
 import { StyleExplorer } from './components/StyleExplorer';
-import { WordSection } from './components/WordSection';
 import { LexiconSection } from './components/LexiconSection';
 import { AuthorDetailModal } from './components/AuthorDetailModal';
 import { StyleDetailModal } from './components/StyleDetailModal';
@@ -21,7 +20,6 @@ import { AUTHORS } from './data/authors';
 import { GRAMMATICAL_STYLES } from './data/grammaticalStyles';
 
 const MODE_HEADINGS: Record<ActiveTab, string> = {
-  word: 'Which words best describe your day?',
   welcome: 'Daily Syntactic Spotlight',
   lexicon: 'English Non-Noun Lexicon',
   authors: 'Historical Authors Directory',
@@ -29,7 +27,6 @@ const MODE_HEADINGS: Record<ActiveTab, string> = {
 };
 
 const PRIMARY_TABS: Array<{ id: ActiveTab; label: string; tourId?: string }> = [
-  { id: 'word', label: 'Words of the Day' },
   { id: 'welcome', label: 'Home' },
   { id: 'lexicon', label: 'Lexicon', tourId: 'lexicon-tab' },
   { id: 'authors', label: 'Authors' },
@@ -158,13 +155,6 @@ export default function App() {
     >
       <div className="p-5 space-y-4 text-sm text-slate-600 leading-relaxed">
         <div className="space-y-1">
-          <h3 className="text-xs font-semibold text-slate-900">Anonymous Daily Word Survey</h3>
-          <p className="text-xs leading-relaxed">
-            Daily Word voting uses an anonymous browser identifier stored locally to limit voting to once per day. No accounts, cookies, or personal tracking profiles are created.
-          </p>
-        </div>
-
-        <div className="space-y-1 pt-3 border-t border-slate-100">
           <h3 className="text-xs font-semibold text-slate-900">Nominative Fair Use &amp; Lexicon Licenses</h3>
           <p className="text-xs leading-relaxed">
             Historical author names, periods, and modeled stylistic profiles are presented solely for educational and comparative syntactic study with no official endorsement or affiliation. All Lexicon entries and definitions are built in locally with zero external API calls using WordNet 3.1 (MIT License), common-vocabulary frequency filtering via SCOWL / wordlist-english (MIT License), offensive-word filtering via cuss (MIT License), and Syntaxis&apos;s built-in closed-class reference lexicon.
@@ -322,8 +312,6 @@ export default function App() {
         </div>
 
         {/* Active Dual-Pane Workspace */}
-        {activeTab === 'word' && <WordSection clearSignal={clearSignal} />}
-
         {activeTab === 'welcome' && (
           <WelcomePage
             styles={GRAMMATICAL_STYLES}
@@ -395,18 +383,14 @@ export default function App() {
           <div className="divide-y divide-slate-100 border-t border-slate-100 text-xs">
             <div className="py-2.5 flex items-baseline gap-3">
               <span className="font-mono text-slate-400 tabular-nums">01</span>
-              <span>Words of the Day with anonymous daily community voting.</span>
-            </div>
-            <div className="py-2.5 flex items-baseline gap-3">
-              <span className="font-mono text-slate-400 tabular-nums">02</span>
               <span>English Non-Noun Lexicon with built-in definitions (WordNet 3.1, MIT — zero external API calls).</span>
             </div>
             <div className="py-2.5 flex items-baseline gap-3">
-              <span className="font-mono text-slate-400 tabular-nums">03</span>
+              <span className="font-mono text-slate-400 tabular-nums">02</span>
               <span>100 historical authors mapped to their top 10 syntactic constructions.</span>
             </div>
             <div className="py-2.5 flex items-baseline gap-3">
-              <span className="font-mono text-slate-400 tabular-nums">04</span>
+              <span className="font-mono text-slate-400 tabular-nums">03</span>
               <span>{GRAMMATICAL_STYLES.length} English clause patterns with formulas, recipes, and curated examples.</span>
             </div>
           </div>

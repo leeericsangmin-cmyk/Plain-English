@@ -2,7 +2,6 @@ import express, { Request, Response } from 'express';
 import dotenv from 'dotenv';
 import path from 'path';
 import { fileURLToPath } from 'url';
-import { getDailyWords, getBaselineVotes, getTodayKey } from './src/data/wiktionaryWords';
 import {
   getLocalLexiconWords,
   getLocalLexiconSummary,
@@ -47,111 +46,6 @@ app.get(['/api/health', '/api/health/', '/health.json'], (_req: Request, res: Re
     status: 'ok',
     timestamp: Date.now(),
   });
-});
-
-// --- Anonymous Daily Word Survey Endpoints (100% Local) ---
-interface DailySurveyData {
-  votes: Record<string, number>;
-  voters: Set<string>;
-}
-
-const dailySurveys = new Map<string, DailySurveyData>();
-
-function getOrCreateSurvey(dateKey: string) {
-  let survey = dailySurveys.get(dateKey);
-  const words = getDailyWords(dateKey);
-  if (!survey) {
-    const baseVotes = getBaselineVotes(dateKey, words);
-    survey = {
-      votes: { ...baseVotes },
-      voters: new Set<string>(),
-    };
-    dailySurveys.set(dateKey, survey);
-  }
-
-  const totalVotes = Object.values(survey.votes).reduce((sum, count) => sum + count, 0);
-
-  return {
-    date: dateKey,
-    words,
-    votes: survey.votes,
-    totalVotes,
-  };
-}
-
-// GET /api/words/today - Retrieve today's 4 daily adjectives and current survey tallies
-app.get(['/api/words/today', '/api/words/today/'], (req: Request, res: Response) => {
-  try {
-    const queryDate = typeof req.query.date === 'string' ? req.query.date : getTodayKey();
-    const survey = getOrCreateSurvey(queryDate);
-    res.json(survey);
-  } catch (error: any) {
-    console.error('Error fetching word survey:', error);
-    res.status(500).json({ error: 'Failed to retrieve daily word survey' });
-  }
-});
-
-// POST /api/words/vote - Submit anonymous vote for today's word
-app.post(['/api/words/vote', '/api/words/vote/'], (req: Request, res: Response) => {
-  try {
-    const { wordId, clientId, date } = req.body || {};
-    const dateKey =
-      typeof date === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(date) ? date : getTodayKey();
-
-    if (!wordId || typeof wordId !== 'string') {
-      res.status(400).json({ error: 'wordId is required.' });
-      return;
-    }
-
-    if (!clientId || typeof clientId !== 'string') {
-      res.status(400).json({ error: 'clientId is required for anonymous daily vote verification.' });
-      return;
-    }
-
-    const words = getDailyWords(dateKey);
-    const validWord = words.find((w) => w.id === wordId);
-    if (!validWord) {
-      res.status(400).json({ error: 'Invalid word selected for this date.' });
-      return;
-    }
-
-    getOrCreateSurvey(dateKey);
-    const surveyData = dailySurveys.get(dateKey)!;
-
-    if (surveyData.voters.has(clientId)) {
-      const totalVotes = Object.values(surveyData.votes).reduce((sum, count) => sum + count, 0);
-      res.status(409).json({
-        error: 'You have already voted today. Each user can vote only once until next day.',
-        alreadyVoted: true,
-        survey: {
-          date: dateKey,
-          words,
-          votes: surveyData.votes,
-          totalVotes,
-        },
-      });
-      return;
-    }
-
-    surveyData.voters.add(clientId);
-    surveyData.votes[wordId] = (surveyData.votes[wordId] || 0) + 1;
-    const totalVotes = Object.values(surveyData.votes).reduce((sum, count) => sum + count, 0);
-
-    res.json({
-      success: true,
-      message: 'Vote recorded anonymously.',
-      alreadyVoted: false,
-      survey: {
-        date: dateKey,
-        words,
-        votes: surveyData.votes,
-        totalVotes,
-      },
-    });
-  } catch (error: any) {
-    console.error('Error casting word vote:', error);
-    res.status(500).json({ error: 'Failed to record vote' });
-  }
 });
 
 // --- Self-Contained Local Non-Noun Lexicon Endpoints (Zero External API Calls) ---

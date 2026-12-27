@@ -56,37 +56,6 @@ export type AuthorEra =
   | 'Mid-to-Late 20th Century'
   | 'Contemporary & Postmodern';
 
-export type WordCategory = 'Mood' | 'State of Being' | 'Surroundings';
-
-export interface WiktionaryWord {
-  id: string;
-  word: string;
-  partOfSpeech: 'adjective';
-  category: WordCategory;
-  pronunciation?: string;
-  etymology?: string;
-  definitions: string[];
-  wiktionaryQuote?: {
-    text: string;
-    source?: string;
-  };
-  synonyms?: string[];
-  wiktionaryUrl: string;
-}
-
-export interface WordVoteRecord {
-  date: string;
-  wordId: string;
-  votedAt: number;
-}
-
-export interface DailyWordSurvey {
-  date: string;
-  words: WiktionaryWord[];
-  votes: Record<string, number>;
-  totalVotes: number;
-}
-
 export type LexiconCategory =
   | 'adjectives'
   | 'verbs'

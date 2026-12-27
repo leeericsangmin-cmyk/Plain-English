@@ -43,27 +43,20 @@ export const WelcomePage: React.FC<WelcomePageProps> = ({
   }> = [
     {
       index: '01',
-      tab: 'word',
-      title: 'Words of the Day',
-      snippet: '4 daily Wiktionary adjectives · anonymous survey',
-      description: 'Inspect mood, state-of-being, and surroundings adjectives and vote once per day.',
-    },
-    {
-      index: '02',
       tab: 'lexicon',
       title: 'Lexicon',
       snippet: 'Built-in English lexicon · non-noun base words',
       description: 'Browse base adjectives, verbs, prepositions, conjunctions, determiners, and articles with instant built-in definitions.',
     },
     {
-      index: '03',
+      index: '02',
       tab: 'authors',
       title: 'Authors Canon',
       snippet: '100 historical authors · top 10 ranked styles each',
       description: 'Compare syntactic voices across eight historical eras from Classical to Contemporary.',
     },
     {
-      index: '04',
+      index: '03',
       tab: 'styles',
       title: 'Grammatical Styles',
       snippet: `${styles.length} clause constructions · formulas & recipes`,
