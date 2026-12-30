@@ -1120,5 +1120,389 @@ export const STYLE_EXAMPLES_PART2: Record<string, StyleExampleSentence[]> = {
       explanation: 'Naming-predicate TFR serving seamlessly as the inverted subject of "stood".',
       cadenceEffect: 'Weaves local lore smoothly into architectural description.'
     }
+  ],
+  'incredulity-response-clauses': [
+    {
+      sentence: 'Him, abandon his post before the signal lantern went dark?!',
+      targetClause: 'Him, abandon his post before the signal lantern went dark?!',
+      explanation: 'Accusative subject "Him" paired with bare infinitive "abandon" rejects an unthinkable accusation without finite tense.',
+      cadenceEffect: 'Bursts out with fierce loyalty and startled indignation.'
+    },
+    {
+      sentence: 'What, me wear velvet slippers through a November gale across the moor?!',
+      targetClause: 'What, me wear velvet slippers through a November gale across the moor?!',
+      explanation: 'Classic Mad Magazine framing ("What, me...") combining default accusative case and an uninflected verb phrase.',
+      cadenceEffect: 'Injects comic exaggeration and lively spoken protest.'
+    },
+    {
+      sentence: 'Her, forget the exact latitude of a reef she charted thirty years ago?!',
+      targetClause: 'Her, forget the exact latitude of a reef she charted thirty years ago?!',
+      explanation: 'Non-finite incredulity clause echoing a doubtful suggestion only to dismiss it as absurd.',
+      cadenceEffect: 'Conveys affectionate awe and brisk theatrical defense.'
+    },
+    {
+      sentence: 'The duke, apologize in front of the entire guildhall?!',
+      targetClause: 'The duke, apologize in front of the entire guildhall?!',
+      explanation: 'Lexical noun phrase subject paired with bare infinitive "apologize" in a standalone scoffing exclamation.',
+      cadenceEffect: 'Strikes wry social satire with crisp comedic timing.'
+    },
+    {
+      sentence: 'Them, settle quietly on a hillside farm after ten voyages around the cape?!',
+      targetClause: 'Them, settle quietly on a hillside farm after ten voyages around the cape?!',
+      explanation: 'Plural accusative subject "Them" plus bare infinitive expressing amused disbelief at an improbable retirement.',
+      cadenceEffect: 'Rings with salty humor and conversational immediacy.'
+    }
+  ],
+  'pseudo-coordination-clauses': [
+    {
+      sentence: 'The watchmaker sat and polished the brass escapement long after the streetlamps flickered on.',
+      targetClause: 'sat and polished the brass escapement',
+      explanation: 'Posture pseudo-coordination ("sat and polished") fusing continuous posture and craftsmanship into one unified progressive event.',
+      cadenceEffect: 'Settles the scene into quiet, absorbed concentration.'
+    },
+    {
+      sentence: 'Please try and recall which courier delivered the sealed folio before noon.',
+      targetClause: 'try and recall which courier delivered the sealed folio',
+      explanation: 'Conative pseudo-coordination ("try and recall") functioning asymmetrically like an infinitival complement ("try to recall").',
+      cadenceEffect: 'Sounds urgent, direct, and authentically conversational.'
+    },
+    {
+      sentence: 'Without warning, the restless apprentice up and left for the northern shipyards before daybreak.',
+      targetClause: 'up and left for the northern shipyards',
+      explanation: 'Inceptive pseudo-coordination ("up and left") encoding sudden, unexpected initiation of a single departure.',
+      cadenceEffect: 'Delivers abrupt narrative surprise with folksy punch.'
+    },
+    {
+      sentence: 'Which forgotten ledger did the clerk go and retrieve from the cellar vault?',
+      targetClause: 'go and retrieve from the cellar vault',
+      explanation: 'Motion pseudo-coordination ("go and retrieve") permitting asymmetric wh-extraction from the second conjunct alone.',
+      cadenceEffect: 'Maintains brisk forward inquiry without syntactic stiffness.'
+    },
+    {
+      sentence: 'The harbor pilot stood and watched the barometer needle tremble through the humid dusk.',
+      targetClause: 'stood and watched the barometer needle tremble',
+      explanation: 'Asymmetric posture coordination framing watchful stillness as an inseparable part of observing the storm.',
+      cadenceEffect: 'Builds quiet atmospheric tension and poised anticipation.'
+    }
+  ],
+  'antecedent-contained-deletion-clauses': [
+    {
+      sentence: 'The young botanist sketched every alpine orchid that her mentor had.',
+      targetClause: 'every alpine orchid that her mentor had',
+      explanation: 'Elided VP ("sketched") sits inside the quantified object relative clause "that her mentor had [Ø]", nested within its own antecedent VP.',
+      cadenceEffect: 'Produces crisp scholarly compression and clean parallel focus.'
+    },
+    {
+      sentence: 'He answered every objection that the impatient tribunal could.',
+      targetClause: 'every objection that the impatient tribunal could',
+      explanation: 'Modal-stranded ACD clause ("could [Ø]") resolving the elided predicate "answer" via quantifier scoping over "every objection".',
+      cadenceEffect: 'Conveys agile rhetorical mastery and effortless poise.'
+    },
+    {
+      sentence: 'During the blockade, the quartermaster rationed whatever grain the northern garrison did.',
+      targetClause: 'whatever grain the northern garrison did',
+      explanation: 'ACD hosted inside a free-choice quantified object phrase with dummy auxiliary "did" stranding the elided verb phrase.',
+      cadenceEffect: 'Strikes lean, documentary austerity and disciplined rhythm.'
+    },
+    {
+      sentence: 'She visited the same coastal observatories that the royal astronomer had years earlier.',
+      targetClause: 'the same coastal observatories that the royal astronomer had years earlier',
+      explanation: 'Antecedent-contained VP ellipsis paired with a temporal remnant ("years earlier") linking two parallel journeys.',
+      cadenceEffect: 'Weaves historical continuity into an economical cadence.'
+    },
+    {
+      sentence: 'The restorer repaired every cracked fresco that the abbey\'s patrons asked him to.',
+      targetClause: 'every cracked fresco that the abbey\'s patrons asked him to',
+      explanation: 'Infinitival ACD ending on stranded "to", resolving the elided complement ("repair") cleanly outside the relative clause.',
+      cadenceEffect: 'Finishes with restrained elegance and quiet thoroughness.'
+    }
+  ],
+  'right-dislocation-clauses': [
+    {
+      sentence: 'It still smelled faintly of cedar and salt air, that weathered sea chest in the attic.',
+      targetClause: 'that weathered sea chest in the attic',
+      explanation: 'Cataphoric subject pronoun "It" is unpacked at the right edge by the full noun phrase "that weathered sea chest in the attic".',
+      cadenceEffect: 'Lets sensory memory arrive first before gently naming its source.'
+    },
+    {
+      sentence: 'He never once raised his voice in thirty years on the bench, old Judge Callahan.',
+      targetClause: 'old Judge Callahan',
+      explanation: 'Right-dislocated proper noun re-identifies subject "He" as an admiring afterthought.',
+      cadenceEffect: 'Carries warm oral cadence and fond character portraiture.'
+    },
+    {
+      sentence: 'They have outlasted three dynasties of kings, the stone cisterns beneath the citadel.',
+      targetClause: 'the stone cisterns beneath the citadel',
+      explanation: 'Plural pronoun "They" builds brief expectancy until the epexegetic right-dislocated subject lands with weight.',
+      cadenceEffect: 'Gives architectural permanence a poised, dramatic reveal.'
+    },
+    {
+      sentence: 'I could never bring myself to sell it, the silver pocket watch from the Lisbon harbor.',
+      targetClause: 'the silver pocket watch from the Lisbon harbor',
+      explanation: 'Object pronoun "it" is clarified at the sentence boundary by a treasured, emotionally resonant noun phrase.',
+      cadenceEffect: 'Lingers with quiet confession and tender nostalgia.'
+    },
+    {
+      sentence: 'She knew every hidden shoal along the estuary by heart, the blind ferrywoman.',
+      targetClause: 'the blind ferrywoman',
+      explanation: 'Epexegetic right-dislocation adds a striking final portrait that reframes the entire preceding sentence.',
+      cadenceEffect: 'Leaves an unforgettable, cinematic closing impression.'
+    }
+  ],
+  'correlative-comparative-clauses': [
+    {
+      sentence: 'The closer the caravan drew to the salt flats, the brighter the stars burned above the ridge.',
+      targetClause: 'The closer the caravan drew to the salt flats, the brighter the stars burned',
+      explanation: 'Paired "the + comparative" protasis and apodosis coupling spatial distance directly to celestial brilliance.',
+      cadenceEffect: 'Creates sweeping, measured momentum and luminous symmetry.'
+    },
+    {
+      sentence: 'The less the diplomat revealed at the banquet, the more anxiously the rival envoys watched his hands.',
+      targetClause: 'The less the diplomat revealed at the banquet, the more anxiously the rival envoys watched',
+      explanation: 'Inverse correlative comparative ("the less... the more") linking strategic restraint to rising political suspense.',
+      cadenceEffect: 'Tightens psychological tension with aphoristic sharpness.'
+    },
+    {
+      sentence: 'The deeper the miners cut into the slate seam, the louder the subterranean river echoed beneath their boots.',
+      targetClause: 'The deeper the miners cut into the slate seam, the louder the subterranean river echoed',
+      explanation: 'Biclausal proportional structure binding physical descent to escalating acoustic dread.',
+      cadenceEffect: 'Builds steady, rhythmic claustrophobia and dramatic crescendo.'
+    },
+    {
+      sentence: 'The older the parchment grew in the dry vault, the clearer its iron-gall ink stood against the vellum.',
+      targetClause: 'The older the parchment grew in the dry vault, the clearer its iron-gall ink stood',
+      explanation: 'Correlative degree clauses contrasting the passage of time with sharpening historical legibility.',
+      cadenceEffect: 'Bestows poised, museum-quiet clarity and balance.'
+    },
+    {
+      sentence: 'The sooner the treaty is sealed before the thaw, the fewer border towns will suffer another siege.',
+      targetClause: 'The sooner the treaty is sealed before the thaw, the fewer border towns will suffer',
+      explanation: 'Conditional-proportional "the... the..." comparative tying urgent diplomacy directly to spared human cost.',
+      cadenceEffect: 'Strikes decisive civic urgency and statesmanlike cadence.'
+    }
+  ],
+  'split-antecedent-relative-clauses': [
+    {
+      sentence: 'A cartographer met a shipwright who had both been apprenticed in the same Venetian arsenal.',
+      targetClause: 'who had both been apprenticed in the same Venetian arsenal',
+      explanation: 'Hydra relative clause whose single pronoun "who" binds two split antecedents ("A cartographer" and "a shipwright") through the plural joint predicate.',
+      cadenceEffect: 'Draws two separate characters seamlessly into a shared past.'
+    },
+    {
+      sentence: 'The archivist wrote to the clockmaker who had exchanged coded letters for twenty silent winters.',
+      targetClause: 'who had exchanged coded letters for twenty silent winters',
+      explanation: 'Split-antecedent relative clause with reciprocal verb "exchanged" linking matrix subject and prepositional object simultaneously.',
+      cadenceEffect: 'Unveils hidden intimacy with elegant structural economy.'
+    },
+    {
+      sentence: 'Across the crowded station, a botanist spotted a violinist who looked remarkably alike in the gaslight.',
+      targetClause: 'who looked remarkably alike in the gaslight',
+      explanation: 'Joint predicate "looked remarkably alike" forces the relative clause to take both "a botanist" and "a violinist" together as its split antecedent.',
+      cadenceEffect: 'Creates a sudden spark of narrative coincidence and visual mystery.'
+    },
+    {
+      sentence: 'The judge questioned a merchant about a smuggler who had once been inseparable partners on the river.',
+      targetClause: 'who had once been inseparable partners on the river',
+      explanation: 'Hydra construction uniting two non-adjacent NPs ("a merchant" and "a smuggler") under a single plural predicate ("inseparable partners").',
+      cadenceEffect: 'Compresses dramatic courtroom revelation into one taut line.'
+    },
+    {
+      sentence: 'That autumn, a young astronomer befriended a glassblower who together built the clearest lens in the province.',
+      targetClause: 'who together built the clearest lens in the province',
+      explanation: 'Collective adverb "together" anchors the relative clause simultaneously to both split antecedents across the matrix verb.',
+      cadenceEffect: 'Celebrates collaborative discovery with brisk, unified grace.'
+    }
+  ],
+  'swiping-clauses': [
+    {
+      sentence: 'The courier was arguing fiercely in the courtyard at dawn, though no one on the balcony could tell who with.',
+      targetClause: 'who with',
+      explanation: 'Swiping inverts minimal wh-word "who" before preposition "with" under IP-ellipsis ("who he was arguing with").',
+      cadenceEffect: 'Sharpens whispered intrigue with brisk spoken naturalness.'
+    },
+    {
+      sentence: 'The harbor master ordered two extra kegs of lamp oil before sunset, yet he never explained what for.',
+      targetClause: 'what for',
+      explanation: 'Sluiced wh-word "what" precedes preposition "for", compressing the full interrogative clause into two punchy syllables.',
+      cadenceEffect: 'Leaves an uneasy sense of quiet preparation and suspense.'
+    },
+    {
+      sentence: 'A sealed dispatch boat slipped past the breakwater after midnight, and even the signalman wondered where to.',
+      targetClause: 'where to',
+      explanation: 'Directional swiping ("where to") strands the elided motion clause while reversing formal "to where".',
+      cadenceEffect: 'Captures maritime mystery with spare, effortless economy.'
+    },
+    {
+      sentence: 'The two magistrates spoke in hushed tones behind the oak screen, leaving the clerks guessing what about.',
+      targetClause: 'what about',
+      explanation: 'Preposition "about" follows the bare wh-pronoun "what" in an elliptical indirect question.',
+      cadenceEffect: 'Creates wry institutional curiosity and nimble pacing.'
+    },
+    {
+      sentence: 'Her grandfather had carried that carved compass across three oceans, though she could never recall who from.',
+      targetClause: 'who from',
+      explanation: 'Swiping pairs "who" + "from" at the sentence boundary to spotlight an unrecoverable provenance.',
+      cadenceEffect: 'Closes on a wistful, conversational note of half-remembered history.'
+    }
+  ],
+  'sprouting-clauses': [
+    {
+      sentence: 'The weary travelers ate in complete silence by the hearth, though nobody asked what.',
+      targetClause: 'though nobody asked what',
+      explanation: 'Sprouting introduces wh-remnant "what" for the unexpressed implicit object of the intransitive use of "ate".',
+      cadenceEffect: 'Conveys spare, austere restraint and quiet solidarity.'
+    },
+    {
+      sentence: 'Without warning, the senior violinist resigned from the royal orchestra, yet he refused to reveal why.',
+      targetClause: 'yet he refused to reveal why',
+      explanation: 'Adjunct sprouting ("why") targets an implicit causal motive absent from the antecedent clause.',
+      cadenceEffect: 'Hangs a dramatic curtain of unanswered personal mystery.'
+    },
+    {
+      sentence: 'The sentry was signaling across the marsh with a hooded lantern, but the captain could not determine to whom.',
+      targetClause: 'to whom',
+      explanation: 'Prepositional sprouting ("to whom") queries an unstated recipient implied by the verb "signaling".',
+      cadenceEffect: 'Heightens nocturnal tension with crisp tactical clarity.'
+    },
+    {
+      sentence: 'She unlocked the rusted archive chest before the committee arrived, though none of the elders understood how.',
+      targetClause: 'though none of the elders understood how',
+      explanation: 'Manner sprouting ("how") leaves only the interrogative adverb to recover an implicit method.',
+      cadenceEffect: 'Delivers wry admiration and nimble narrative compression.'
+    },
+    {
+      sentence: 'The exiled poet returned to the coastal village in November, yet the townsfolk never learned from where.',
+      targetClause: 'from where',
+      explanation: 'Locative source sprouting ("from where") asks after an implicit origin left unstated in "returned".',
+      cadenceEffect: 'Surrounds the homecoming with quiet romantic enigma.'
+    }
+  ],
+  'fragment-answers': [
+    {
+      sentence: 'Who warned the mountain villages before the spring thaw broke the dam? — The telegraph clerk at the ridge.',
+      targetClause: 'The telegraph clerk at the ridge.',
+      explanation: 'Standalone DP fragment answering the subject wh-question via full underlying clausal ellipsis.',
+      cadenceEffect: 'Delivers swift, journalistic clarity and heroic spotlighting.'
+    },
+    {
+      sentence: 'Where did the cartographer conceal the ciphered atlas during the siege? — Inside the hollow cedar pillar.',
+      targetClause: 'Inside the hollow cedar pillar.',
+      explanation: 'Prepositional phrase fragment matching the locative slot of the question without repeating the verb phrase.',
+      cadenceEffect: 'Strikes with crisp, suspenseful precision.'
+    },
+    {
+      sentence: 'Which of the three envoys insisted on signing the truce before midnight? — Neither of the older two.',
+      targetClause: 'Neither of the older two.',
+      explanation: 'Quantified DP fragment reply compressing a full negative clause into an economical dramatic beat.',
+      cadenceEffect: 'Adds sharp diplomatic surprise and theatrical poise.'
+    },
+    {
+      sentence: 'How long did the lighthouse crew wait for the relief schooner in the fog? — Nearly eleven days.',
+      targetClause: 'Nearly eleven days.',
+      explanation: 'Measure-phrase fragment directly filling the durational wh-variable with zero verbal clutter.',
+      cadenceEffect: 'Lets the stark weight of endurance speak for itself.'
+    },
+    {
+      sentence: 'To whom did the aging botanist bequeath his pressed mountain specimens? — To his youngest apprentice.',
+      targetClause: 'To his youngest apprentice.',
+      explanation: 'Case- and preposition-matched PP fragment demonstrating strict syntactic connectivity to the prompt.',
+      cadenceEffect: 'Concludes with dignified warmth and ceremonial crispness.'
+    }
+  ],
+  'inverted-so-neither-clauses': [
+    {
+      sentence: 'The stone bridge withstood the winter flood, and so did the ancient millhouse beside the weir.',
+      targetClause: 'and so did the ancient millhouse beside the weir',
+      explanation: 'Positive additive "so" triggers subject-auxiliary inversion ("did the ancient millhouse") with VP ellipsis.',
+      cadenceEffect: 'Echoes structural durability with stately rhythmic balance.'
+    },
+    {
+      sentence: 'The chief justice would not bend to rumor, and neither would the clerks who served in his chamber.',
+      targetClause: 'and neither would the clerks who served in his chamber',
+      explanation: 'Negative additive "neither" fronts the modal "would" ahead of the parallel subject DP.',
+      cadenceEffect: 'Reinforces principled resolve through mirror-like symmetry.'
+    },
+    {
+      sentence: 'Our northern orchards blossomed two weeks early this spring, and so have the terraced vineyards along the valley.',
+      targetClause: 'and so have the terraced vineyards along the valley',
+      explanation: 'Perfect auxiliary "have" inverts before the plural subject following additive "so".',
+      cadenceEffect: 'Sweeps the landscape together in lush seasonal harmony.'
+    },
+    {
+      sentence: 'She had never forgotten the cadence of the harbor bells, nor had her brother after decades abroad.',
+      targetClause: 'nor had her brother after decades abroad',
+      explanation: 'Negative coordinator "nor" triggers past-perfect inversion ("had her brother") to unite shared memory.',
+      cadenceEffect: 'Lends elegiac depth and classical parallelism.'
+    },
+    {
+      sentence: 'The young astronomer questioned the accepted star tables, and so did every navigator who sailed past the cape.',
+      targetClause: 'and so did every navigator who sailed past the cape',
+      explanation: 'Dummy auxiliary "do" supports positive additive inversion across a broad collective subject.',
+      cadenceEffect: 'Builds persuasive momentum and communal vindication.'
+    }
+  ],
+  'double-modal-epistemic-clauses': [
+    {
+      sentence: 'If the creek drops another foot by sunrise, we might could haul the timber wagon across the gravel ford.',
+      targetClause: 'might could haul the timber wagon',
+      explanation: 'Epistemic "might" stacks before ability modal "could" to express cautious, weather-dependent possibility.',
+      cadenceEffect: 'Captures grounded frontier practicality with warm regional cadence.'
+    },
+    {
+      sentence: 'You might ought to latch the cedar shutters tightly before that dark squall clears the pasture.',
+      targetClause: 'might ought to latch the cedar shutters',
+      explanation: 'Hedging modal "might" softens deontic "ought to", turning a warning into neighborly counsel.',
+      cadenceEffect: 'Sounds gentle, solicitous, and authentically idiomatic.'
+    },
+    {
+      sentence: 'With an extra lantern on the porch, the late mail carrier might can spot our milepost through the mist.',
+      targetClause: 'might can spot our milepost',
+      explanation: 'Stacked "might can" pairs epistemic uncertainty with practical capability in classic Southern/Scots syntax.',
+      cadenceEffect: 'Evokes quiet rural hospitality and hopeful resourcefulness.'
+    },
+    {
+      sentence: 'We may should check the cistern valve once more before the November freeze settles in.',
+      targetClause: 'may should check the cistern valve',
+      explanation: 'Epistemic "may" precedes advisability modal "should" to propose a prudent precaution without commanding.',
+      cadenceEffect: 'Conveys polite collaborative deliberation.'
+    },
+    {
+      sentence: 'He reckoned the old blacksmith might would mend the cracked axle before market morning.',
+      targetClause: 'might would mend the cracked axle',
+      explanation: 'Dialectal modal stacking ("might would") layers uncertainty over volitional willingness.',
+      cadenceEffect: 'Imbues the narration with unhurried storytelling charm.'
+    }
+  ],
+  'echo-question-clauses': [
+    {
+      sentence: 'The cautious curator lent the illuminated manuscript to who?',
+      targetClause: 'lent the illuminated manuscript to who?',
+      explanation: 'In-situ wh-pronoun "who" stays inside the prepositional object slot with declarative word order to express stunned disbelief.',
+      cadenceEffect: 'Snaps the dialogue upright with immediate comic shock.'
+    },
+    {
+      sentence: 'You sailed that leaky skiff all the way across the sound in what kind of weather?',
+      targetClause: 'in what kind of weather?',
+      explanation: 'Echo question preserves declarative subject-verb order while spotlighting the prepositional phrase in situ.',
+      cadenceEffect: 'Captures breathless alarm and vivid conversational realism.'
+    },
+    {
+      sentence: 'The council voted to demolish the century-old clocktower for how much?',
+      targetClause: 'for how much?',
+      explanation: 'Stressed degree wh-phrase "how much" remains in final object position to challenge an outrageous figure.',
+      cadenceEffect: 'Delivers pointed civic outrage with crisp dramatic timing.'
+    },
+    {
+      sentence: 'Wait—the runaway courier hid the diplomatic pouch inside the mayor\'s what?',
+      targetClause: 'inside the mayor\'s what?',
+      explanation: 'In-situ possessive echo interrogative isolates a single astonishing noun inside an otherwise unchanged statement.',
+      cadenceEffect: 'Triggers an unmistakable theatrical double-take.'
+    },
+    {
+      sentence: 'Your quiet uncle studied classical counterpoint in Vienna with whom?',
+      targetClause: 'with whom?',
+      explanation: 'Formal echo question keeps declarative clause structure intact while querying the surprising companion in situ.',
+      cadenceEffect: 'Blends refined surprise with delighted admiration.'
+    }
   ]
 };

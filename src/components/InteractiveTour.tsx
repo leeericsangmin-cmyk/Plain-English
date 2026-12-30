@@ -1,5 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { X, ArrowRight, ArrowLeft } from 'lucide-react';
+import { GRAMMATICAL_STYLES } from '../data/grammaticalStyles';
 
 export interface TourStep {
   targetSelector: string;
@@ -12,7 +13,7 @@ const TOUR_STEPS: TourStep[] = [
     targetSelector: '[data-tour="nav-tabs"]',
     title: 'Workspace Mode Switcher',
     description:
-      'Switch cleanly between Home spotlight, the Built-in Non-Noun Lexicon, 100 Historical Authors, and 65 Grammatical Styles.',
+      `Switch cleanly between Home spotlight, the Built-in Non-Noun Lexicon, 100 Historical Authors, and ${GRAMMATICAL_STYLES.length} Grammatical Styles.`,
   },
   {
     targetSelector: '[data-tour="style-card"]',

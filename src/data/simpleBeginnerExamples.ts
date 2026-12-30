@@ -1,5 +1,5 @@
 /**
- * Ultra-simple, everyday, friendly example sentences for all 65 grammatical styles.
+ * Ultra-simple, everyday, friendly example sentences for all 77 grammatical styles.
  * Designed to be immediately approachable and intuitive for audiences of all ages and backgrounds.
  */
 export const SIMPLE_BEGINNER_EXAMPLES: Record<string, string> = {
@@ -68,6 +68,18 @@ export const SIMPLE_BEGINNER_EXAMPLES: Record<string, string> = {
   'inverted-exclamative-clauses': 'Was that ever a thrilling finish to the neighborhood relay race!',
   'free-choice-indiscriminative-clauses': 'No matter which trail we choose, the hike leads to the waterfall.',
   'transparent-free-relatives': 'He handed me what looked like a vintage brass key from the attic.',
+  'incredulity-response-clauses': 'What, me eat broccoli ice cream for breakfast?!',
+  'pseudo-coordination-clauses': 'Let us sit and watch the fireflies glow in the backyard.',
+  'antecedent-contained-deletion-clauses': 'Sam tried every flavor of soup that his sister did.',
+  'right-dislocation-clauses': 'It always makes the whole house smell wonderful, Mom\'s cinnamon bread.',
+  'correlative-comparative-clauses': 'The harder you pedal uphill, the faster you glide down the other side.',
+  'split-antecedent-relative-clauses': 'A runner waved to a cyclist who were wearing the exact same green jacket.',
+  'swiping-clauses': 'Mia went out for dinner last night, but she did not say who with.',
+  'sprouting-clauses': 'Jack left the soccer game early, and nobody knew why.',
+  'fragment-answers': 'Who left the colorful umbrella by the porch door? — My cousin Hannah.',
+  'inverted-so-neither-clauses': 'Ella finished her science project early, and so did Marcus.',
+  'double-modal-epistemic-clauses': 'If the rain clears up, we might could walk over to the park after lunch.',
+  'echo-question-clauses': 'Wait, your puppy accidentally ate the entire plate of what?',
 };
 
 export function getSimpleBeginnerExample(styleId: string): string {

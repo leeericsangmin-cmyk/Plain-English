@@ -263,6 +263,54 @@ export const SIMPLE_STYLE_EXPLANATIONS: Record<string, SimpleStyleInfo> = {
   'transparent-free-relatives': {
     simpleExplanation: 'Wrapping a tentative description in "what looks like" or "what used to be" so you can describe something cautiously right inside a normal sentence.',
     simpleRecipe: 'Main action + "what seemed to be / what passed for" + description. (Example: "We rested inside what looked like an old stone boathouse by the lake.")'
+  },
+  'incredulity-response-clauses': {
+    simpleExplanation: 'Reacting in shock or disbelief by pairing an object pronoun like "Me" or "Him" with a plain, untensed verb—just like saying "What, me worry?!"',
+    simpleRecipe: '"Me / Him / Her / Them" + comma (optional) + bare action verb + "?!". (Example: "Him, wake up before six in the morning?!")'
+  },
+  'pseudo-coordination-clauses': {
+    simpleExplanation: 'Linking a posture or starter verb like "go", "sit", or "try" with "and" plus a main action so both verbs describe one single connected activity.',
+    simpleRecipe: '"Go / Come / Sit / Try" + "and" + main verb phrase. (Example: "Please go and check if the library door is unlocked.")'
+  },
+  'antecedent-contained-deletion-clauses': {
+    simpleExplanation: 'Cutting off a repeated verb at the end of a "that..." clause with a helping verb like "did" or "had", even though that short clause sits right inside the action it copies.',
+    simpleRecipe: 'Subject + verb + "every / all [object] that" + second subject + helping verb ("did / had / could"). (Example: "Maya read every mystery novel that her brother did.")'
+  },
+  'right-dislocation-clauses': {
+    simpleExplanation: 'Using a quick pronoun like "it", "he", or "she" in your main sentence, then naming the exact person or thing at the very end as a clear afterthought.',
+    simpleRecipe: 'Full sentence with "he/she/it/they" + comma + full name or description at the end. (Example: "She always remembers everyone\'s birthday, my grandmother.")'
+  },
+  'correlative-comparative-clauses': {
+    simpleExplanation: 'Matching two "The more... the more..." halves together to show that as one thing changes, a second thing changes right along with it.',
+    simpleRecipe: '"The" + comparative ("more / faster / taller") + first clause + comma + "the" + comparative + result clause. (Example: "The earlier we leave for the beach, the better parking spot we find.")'
+  },
+  'split-antecedent-relative-clauses': {
+    simpleExplanation: 'Using one plural "who" or "that" clause at the end of a sentence to describe two separate people or things mentioned in different spots earlier in the sentence.',
+    simpleRecipe: 'First person/thing + verb + second person/thing + "who / that" + shared plural action. (Example: "A baker met a painter who had both grown up on the same quiet street.")'
+  },
+  'swiping-clauses': {
+    simpleExplanation: 'Shortening a follow-up question down to just a wh-word flipped in front of its preposition—like saying "who with?", "what about?", or "where to?"',
+    simpleRecipe: 'Main statement + "but/though [subject] didn\'t know" + wh-word + preposition ("who with / what for / where to"). (Example: "Noah went to the movies, but he never told us who with.")'
+  },
+  'sprouting-clauses': {
+    simpleExplanation: 'Leaving just one short question word at the end ("why", "what", "how") to ask about an unmentioned detail that was only hinted at in the first half of the sentence.',
+    simpleRecipe: 'Complete first statement (with an unspoken detail) + "but/yet [subject] didn\'t say" + single wh-word. (Example: "Lily already ate dinner, though I have no idea what.")'
+  },
+  'fragment-answers': {
+    simpleExplanation: 'Answering a question directly with just the key word or phrase—leaving out all the repeated words from the question while still counting as a complete grammatical reply.',
+    simpleRecipe: 'Question + dash + just the exact answering phrase (person, place, or thing). (Example: "Who baked these lemon scones? — Our neighbor down the hall.")'
+  },
+  'inverted-so-neither-clauses': {
+    simpleExplanation: 'Starting a matching clause with "so" (for yes) or "neither" (for no) and flipping the helping verb before the subject to say someone else shares the exact same experience.',
+    simpleRecipe: 'First statement + "and so / and neither" + helping verb ("did / does / can / will") + second subject. (Example: "Ben loves rainy afternoons, and so does his little sister.")'
+  },
+  'double-modal-epistemic-clauses': {
+    simpleExplanation: 'Stacking two helper verbs like "might could" or "might should" in regional English to make a suggestion or plan sound extra polite, gentle, or tentative.',
+    simpleRecipe: 'Subject + "might / may" + "could / should / ought to" + base action verb. (Example: "We might could stop by the farmers market on our way home.")'
+  },
+  'echo-question-clauses': {
+    simpleExplanation: 'Repeating someone\'s sentence in normal statement order, but dropping a stressed question word like "what?" or "where?" right into the surprising spot you didn\'t catch or can\'t believe.',
+    simpleRecipe: 'Repeat the statement order + put stressed "what / who / where / how much" right in the missing slot + "?". (Example: "You found a baby turtle inside your what?")'
   }
 };
 
